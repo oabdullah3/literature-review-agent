@@ -13,11 +13,11 @@ uv run python -m litreview review "LLM pretraining" --from 2026-08-31 --to 2026-
 > [2608.30627](https://arxiv.org/abs/2608.30627v1) · 2026-08-31 · Haoran Que, Jiajun Shi, Ting Huang et al.
 >
 > **Theme:** Data curation and mixtures
-> **Why it is included:** Proposes a pretraining data augmentation pipeline with controlled pretraining experiments.
+> **Why it is included:** Pretraining data augmentation framework with controlled pretraining experiments from scratch.
 >
-> High-quality training data is becoming a bottleneck as language-model compute scales, and standard next-token prediction leaves the reasoning behind a continuation implicit. The authors extend Reverse-Engineered Reasoning (REER) to raw pre-training data: they find continuations that are hard to predict but inferable from context and insert short reasoning annotations [...]
+> High-quality training data is becoming a bottleneck as language-model compute scales, and standard next-token prediction leaves the reasoning behind a continuation implicit. The authors introduce REER-PT, which finds continuations that are hard to predict but still inferable from context and inserts short reasoning annotations bridging the gap [...]
 
-After the summaries come a comparison of the papers, a reading order with a reason for each step, and a list of what was left out.
+After the summaries come a comparison of the papers, a reading order with a reason for each step, and a list of what was left out. [Read the whole review](docs/example-review.md), exactly as the tool wrote it.
 
 **Contents:** [Try it](#try-it) · [Settings](#settings) · [Other ways to use it](#other-ways-to-use-it) · [How it works](#how-it-works) · [Results](#results) · [Limits](#limits)
 
@@ -66,7 +66,7 @@ Those two lines are all you need. Everything else in the file already has a sens
 uv run python -m litreview review "LLM pretraining" --from 2026-08-31 --to 2026-09-04 --max-candidates 30
 ```
 
-Progress appears as it works, and then the review. It is also saved as `review.md` in a new folder under `runs/`. This small run makes about 10 requests to the model. Without `--max-candidates 30` it screens up to 200 papers and makes about 30, which matters because free models have a daily limit.
+Progress appears as it works, and then the review. It is also saved as `review.md` in a new folder under `runs/`. This small run makes about 10 requests to the model. Without `--max-candidates 30` it screens up to 200 papers and makes 15 to 30, which matters because free models have a daily limit.
 
 Now try your own topic and dates. A range of a few days to two weeks works well for a busy topic.
 
@@ -172,16 +172,21 @@ This project began as a Dify workflow that screened 90 papers in a single reques
 
 | "LLM pretraining", 31 Aug to 4 Sep 2026 | Original workflow | This version |
 |---|---|---|
-| Runs | 4 | 1 |
+| Runs | 4 | 3 |
 | Model | qwen-max | deepseek-flash |
-| Papers skipped in screening | 2 or 3 of 90, in 3 of the 4 runs | 0 of 100 |
-| Papers chosen in common between runs | 66% on average | not measured yet |
-| Time | 264 s on average | 61 s |
-| Tokens (text processed by the model) | 73,000 on average | 86,000 |
+| Papers skipped in screening | 2 or 3 of 90, in 3 of the 4 runs | none, out of 108, 200 and 108 |
+| Papers chosen in common between runs | 66% on average | 72% on average |
+| Time | 264 s on average | 110 s on average |
+| Tokens (text processed by the model) | 73,000 on average | 92,000 on average |
 
-The models differ, so the time difference is not only due to the design. That one run also ended as provisional, partly because the reviewer reported points it then called fine. The reviewer has been changed since, and the paper limit was raised from 100 to 200. Neither change has been measured yet.
+What these numbers do and don't show:
 
-On a separate set of 12 papers labelled by hand, screening matched every label in three runs out of three. That set is small and used rules written in advance, so it shows that the step works, not how well it does on every topic.
+- **Skipped papers are fixed.** Every paper sent to screening got a decision.
+- **Consistency depends on the search plan.** Two of the three runs wrote the same plan and then chose the same 15 papers. The third searched more widely, chose 23, and shared 14 with the others. To repeat a review with the same searches and rules, use `--plan`.
+- **The time difference is not only due to the design**, because the models differ.
+- **Passing the checks doesn't mean free of mistakes.** All three reviews passed, but reading them against the abstracts still turned up a mistake in each, always in the section comparing the papers. The [example review](docs/example-review.md) says one paper (2609.03355) is not about training from scratch, but the models it trains start from random weights.
+
+On 12 papers labelled by hand, with screening rules written in advance, screening matched every label in three runs out of three. In the full reviews, where the model writes its own rules, it included four of the five papers labelled "include" every time and called the fifth borderline every time. The set is small, so this shows that the step works, not how well it does on every topic.
 
 [evaluation/README.md](evaluation/README.md) has the data and definitions. To measure it yourself:
 
@@ -202,7 +207,7 @@ They use a scripted model, and run both Dify apps in [graphon](https://github.co
 
 - It reads titles and abstracts, never full papers.
 - arXiv's search matches words, so it misses papers that describe the topic differently.
-- The code checks catch invented numbers and wrong citations. Overstated claims are caught only if the reviewing model spots them.
+- The code checks catch invented numbers and wrong citations. Overstated claims are caught only if the reviewing model spots them, and it misses some. The section comparing the papers needs the most care.
 
 Use it to decide what to read, not as a substitute for reading.
 
