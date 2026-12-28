@@ -1,25 +1,31 @@
 # Literature Review Agent
 
-Hundreds of AI papers appear on [arXiv](https://arxiv.org) every week. Give this tool a topic and a date range, and it finds the papers, picks the relevant ones, summarises them, checks its own summaries, and tells a beginner what to read first.
+Hundreds of papers appear on [arXiv](https://arxiv.org) every day. Give this tool a topic and a date range, and it finds the papers, picks the relevant ones, summarises them, checks its own work, and tells a beginner what to read first.
 
 ```
-uv run python -m litreview review "LLM pretraining" --from 2026-08-31 --to 2026-09-04
+uv run python -m litreview review "exoplanet atmospheres" --from 2026-09-01 --to 2026-09-30
 ```
 
-**What you get**, from a real run of that command:
+- **Nothing gets skipped.** All 1,281 papers sent to screening across 11 recorded runs got a decision. The Dify workflow this project grew out of missed 2 or 3 of 90 in three of its four runs.
+- **Reliable summaries.** 41 of 43 had no significant problem when read against the papers' abstracts.
+- **Works beyond AI.** The same code reviewed exoplanets, classroom teaching and sign language with no changes.
+- **Your choice of model.** It is set up for free OpenRouter models, DeepSeek, a model on your own computer, or any OpenAI-compatible service. The results here use deepseek-flash.
+- **Three ways to use it.** Command line, web API, or [Dify](docs/dify.md), a visual workflow builder.
+- **Tested and measured.** 126 automated tests that need no API key, and an [evaluation](evaluation/README.md) with every recorded run included.
 
-> ### REER-PT: Reverse-Engineered Reasoning for Perplexity-Guided Pre-training Data Augmentation
->
-> [2608.30627](https://arxiv.org/abs/2608.30627v1) · 2026-08-31 · Haoran Que, Jiajun Shi, Ting Huang et al.
->
-> **Theme:** Data curation and mixtures
-> **Why it is included:** Pretraining data augmentation framework with controlled pretraining experiments from scratch.
->
-> High-quality training data is becoming a bottleneck as language-model compute scales, and standard next-token prediction leaves the reasoning behind a continuation implicit. The authors introduce REER-PT, which finds continuations that are hard to predict but still inferable from context and inserts short reasoning annotations bridging the gap [...]
+**What you get**, from a real run of that command, which took 2 minutes 21 seconds:
 
-After the summaries come a comparison of the papers, a reading order with a reason for each step, and a list of what was left out. [Read the whole review](docs/example-review.md), exactly as the tool wrote it.
+> ### Interplanetary Dust Ablation Seeds Silicate Clouds in Exoplanet Atmospheres
+>
+> [2609.08960](https://arxiv.org/abs/2609.08960v1) · 2026-09-08 · Sven Kiefer, Gregory J. Gosselin, Caroline V. Morley et al.
+>
+> **Theme:** Clouds, hazes, and aerosols
+>
+> Interplanetary dust particles (IDPs) are small solid grains drifting through planetary systems; in the Solar System they strike Earth at roughly 100 tonnes per day and ablate (burn up) in the upper atmosphere, seeding clouds. [...] Most notably, the dust can produce observable silicate absorption features in colder planets where silicate clouds would otherwise not be observable [...]
 
-**Contents:** [Try it](#try-it) · [Settings](#settings) · [Other ways to use it](#other-ways-to-use-it) · [How it works](#how-it-works) · [Results](#results) · [What works and what doesn't](#what-works-and-what-doesnt)
+After the summaries come a comparison of the papers, a reading order with a reason for each step, and a list of what was left out. [Read the whole review](evaluation/second-version/exoplanet-atmospheres/review.md), exactly as the tool wrote it.
+
+**Contents:** [Try it](#try-it) · [Settings](#settings) · [Other ways to use it](#other-ways-to-use-it) · [How it works](#how-it-works) · [Results](#results) · [Limits and next steps](#limits-and-next-steps)
 
 ## Try it
 
@@ -150,7 +156,7 @@ AI models are good at judging and writing, but they skip items, invent details a
 - **Every number** in a summary must appear in that paper's abstract, or the summary goes back to be fixed.
 - **No paper is silently skipped.** Papers are screened ten at a time. Any the model leaves out are asked about again, and any still missing are named in the review.
 - **A search that matches far too many papers**, or none, is rewritten before anything is screened.
-- **Every sentence is checked** against the abstracts of the papers it is about. The model must give a verdict on each one, and code asks again if it skips any.
+- **Every sentence gets a second look** against the abstracts of the papers it is about, and code asks again if the model skips any. This is the weakest check: it still misses [most subtle mistakes](#results).
 - **Approved text stays approved.** Only sections with problems are rewritten.
 
 [docs/architecture.md](docs/architecture.md) covers each step and the reasons behind it.
@@ -171,53 +177,36 @@ AI models are good at judging and writing, but they skip items, invent details a
 
 ## Results
 
-The first two parts below are from the first version. [What changed after that](#second-version) comes last.
+Compared with the original Dify workflow, on "LLM pretraining" from 31 August to 4 September 2026:
 
-This project began as a Dify workflow that screened 90 papers in a single request. Its logs showed the problems this version sets out to fix.
-
-| "LLM pretraining", 31 Aug to 4 Sep 2026 | Original workflow | This repo, first version |
+| | Original workflow (4 runs) | This repo (3 runs) |
 |---|---|---|
-| Runs | 4 | 3 |
-| Model | qwen-max | deepseek-flash |
-| Papers skipped in screening | 2 or 3 of 90, in 3 of the 4 runs | none, out of 108, 200 and 108 |
-| Papers chosen in common between runs | 66% on average | 72% on average |
-| Time | 264 s on average | 110 s on average |
-| Tokens (text processed by the model) | 73,000 on average | 92,000 on average |
+| Papers skipped in screening | 2 or 3 of 90, in 3 runs | **none**, out of 108, 200 and 108 |
+| Average time | 264 s | **110 s** |
+| Papers chosen in common between runs | 66% | 72% |
+| Average tokens (text processed by the model) | **73,000** | 92,000 |
 
-What these numbers do and don't show:
+The original used qwen-max and this repo used deepseek-flash, so part of the time difference comes from the model.
 
-- **Skipped papers are fixed.** Every paper sent to screening got a decision.
-- **Consistency depends on the search plan.** Two of the three runs wrote the same plan and then chose the same 15 papers. The third searched more widely, chose 23, and shared 14 with the others. To repeat a review with the same searches and rules, use `--plan`.
-- **The time difference is not only due to the design**, because the models differ.
-- **Passing the checks doesn't mean free of mistakes.** All three reviews passed, but reading them against the abstracts still turned up a mistake in each, always in the section comparing the papers. The [example review](docs/example-review.md) says one paper (2609.03355) is not about training from scratch, but the models it trains start from random weights.
+**What works well**
 
-On 12 papers labelled by hand, with screening rules written in advance, screening matched every label in three runs out of three. In the full reviews, where the model writes its own rules, it included four of the five papers labelled "include" every time and called the fifth borderline every time. The set is small, so this shows that the step works, not how well it does on every topic.
+- **Screening.** On 12 papers labelled by hand, with rules written in advance, it matched every label in three runs out of three. The set is small, so this is a good sign and not proof.
+- **Summaries.** Of 43 compared with their abstracts by an AI assistant, one was misleading and one left out the paper's main conclusion.
+- **Honest output.** When a search for medieval trade routes found nothing, it said so instead of inventing a review.
 
-### On other topics
+**What testing it on new topics improved**
 
-One run each on five topics chosen to test different things, all from September 2026:
+The first version was tried on [five other topics](evaluation/README.md#other-topics), and the problems that showed up were worked on next:
 
-| Topic | Found | Screened | Included | Summarised | What happened |
-|---|---|---|---|---|---|
-| [Evaluating retrieval-augmented generation](evaluation/topics/rag-evaluation/review.md) | 153 | 153 | 15 | 12 | Two misleading passages were spotted by the reviewer but only noted as minor |
-| [Exoplanet atmospheres](evaluation/topics/exoplanet-atmospheres/review.md) | 156 | 156 | 47 | 12 | Works outside computer science, but 35 relevant papers were only listed |
-| [Language models in classrooms](evaluation/topics/llms-in-classrooms/review.md) | 561 or more | 200 | 16 | 12 | The search was far too broad and missed relevant papers |
-| [Sign language translation](evaluation/topics/sign-language-translation/review.md) | 23 | 23 | 7 | 7 | The best fit: a small topic, with every included paper summarised |
-| [Medieval trade routes](evaluation/topics/medieval-trade-routes/review.md) | 0 | 0 | 0 | 0 | The search found nothing, and the tool said so instead of inventing a review |
+| Problem found | Change | Result |
+|---|---|---|
+| One search was so broad that 361 or more papers went unscreened | Count the matches first, and rewrite searches that are too broad | **Fixed in the rerun:** all 98 papers found were screened |
+| 35 relevant papers were listed only as ID numbers | List them by theme, with a reason for each | **Fixed**, with no extra model calls |
+| Some wrong claims passed the review step | Require a verdict on every sentence | **Not solved yet:** it caught 1 of 8 known mistakes, and wrongly flagged 1 of 193 good sentences |
 
-The four written reviews took one to two minutes each. Their 43 summaries were compared with the abstracts: one was misleading, and one left out its paper's main conclusion. The section comparing the papers had a mistake in all four.
+The last result is the most useful one. Asking the same model to check more carefully wasn't enough, so the next thing to try is a stronger model for that step.
 
-### Second version
-
-Those results led to three changes. Two did what they were meant to, and one mostly didn't:
-
-- **Checking the searches first worked.** For classrooms, the model's plan again had a search that was too broad (546 matches). It was rewritten, and the run found 98 papers and screened them all, instead of 200 out of 561 or more. Of six relevant papers missed before, it screened five and included three. It also lost three papers the first run had included, so it is better but not complete.
-- **Listing the leftover papers worked.** The exoplanet review now names 29 more relevant papers, by theme and with a reason, at no extra cost.
-- **Checking every sentence barely helped.** Tested on finished drafts with 8 known mistakes, it caught 1, the same one in both runs. It rarely objects to good text: 1 of 193 sentences. The model gives a verdict on every sentence, but approves most of the wrong ones too.
-
-These are one run per topic, and two for the checker, all with `deepseek-flash`. A stronger reviewing model hasn't been tried. The new reviews are in [evaluation/second-version](evaluation/second-version).
-
-[evaluation/README.md](evaluation/README.md) has the data, the definitions and each mistake. To measure it yourself:
+[evaluation/README.md](evaluation/README.md) has every run, each mistake found, and how the numbers are defined. To measure it yourself:
 
 ```
 uv run python -m litreview evaluate --runs 3
@@ -233,34 +222,18 @@ uv run python -m pytest
 
 They use a scripted model, and run both Dify apps in [graphon](https://github.com/langgenius/graphon), the engine Dify itself uses. Those need Python 3.12 or 3.13 and are skipped on 3.11.
 
-## What works and what doesn't
-
-This is based on all the runs above.
-
-**What works**
-
-- **Nothing is lost silently.** Every paper sent to screening got a decision, and the review lists what it left out.
-- **Summaries of single papers are mostly reliable.** No significant problem was found in 41 of the 43 checked.
-- **It isn't tied to AI topics.** Exoplanets worked with no changes.
-- **It says when it finds nothing.**
-- **It notices searches that are far too broad** and rewrites them before screening.
-
-**What doesn't**
-
-- **The section comparing the papers can't be trusted yet.** All seven first-version reviews had a mistake there. Often a real result is described as something it isn't, which checking numbers can't catch.
-- **The reviewing model misses most subtle mistakes.** Making it judge every sentence caught only 1 of 8.
-- **Everything depends on the search plan.** Counting matches catches a search that is too broad, but not one that is too narrow or misses a synonym.
-- **Busy topics are cut short.** By default, at most 200 papers are screened and 12 summarised. The other relevant papers are only listed, with a reason for each.
-- **It only sees arXiv, and only titles and abstracts.** Subjects that rarely publish there, such as history, law and most of medicine, are out of reach.
+## Limits and next steps
 
 Use it to decide what to read, not as a substitute for reading or as a systematic review.
 
-**What could come next**, most useful first:
-
-1. Try a stronger or reasoning model for the checking step, since asking the same model more carefully wasn't enough.
-2. Copy the two changes that worked into the Dify workflow.
-3. Test on more labelled topics, with several runs each.
-4. Add a second source, such as OpenAlex, for subjects outside arXiv.
+| Limit today | Next step |
+|---|---|
+| The section comparing the papers needs care. All seven first-version reviews had a mistake there | Try a stronger or reasoning model for the checking step |
+| Results depend on the search plan, which can still miss a synonym | Test on more labelled topics, with several runs each |
+| It only sees arXiv, so it can't cover subjects such as history, law or most of medicine | Add a second source, such as OpenAlex |
+| The Dify workflow doesn't have the two newer changes that worked | Copy them over |
+| By default it screens at most 200 papers and summarises 12 | Both limits can be [raised](#control-how-much-it-does) |
+| It reads titles and abstracts, not full papers | |
 
 ## Background
 

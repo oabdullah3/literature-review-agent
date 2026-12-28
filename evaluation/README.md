@@ -11,7 +11,7 @@
 **`new-runs/`**: this repo's first version with `deepseek-flash`, on 28 December 2026.
 
 - `review-1.json` is one full review with an earlier version, which screened at most 100 papers. 76 more were found and not screened. It ended as provisional. The reviewer step was changed and the limit raised to 200 afterwards, so it is not counted in the main README's results.
-- `review-2.json`, `review-3.json` and `review-4.json` are three full reviews with that limit and reviewer. All three passed, after one, two and three rounds. `review-4.json` belongs to the [example review](../docs/example-review.md).
+- `review-2.json`, `review-3.json` and `review-4.json` are three full reviews with that limit and reviewer. All three passed, after one, two and three rounds. The text of the last one is in [review-4.md](new-runs/review-4.md).
 - `screening-3-runs.json` is the screening step alone, three times over the 12 labelled papers.
 
 Things to know when reading those three reviews:
@@ -27,7 +27,19 @@ To reproduce the figures:
 uv run python -m litreview compare "evaluation/original-runs/*.json" "evaluation/new-runs/review-[2-4].json"
 ```
 
+## Other topics
+
 **`topics/`**: one review on each of five other topics, with the same model and version on the same day. Each folder has the review as the tool wrote it, the search plan and the decisions.
+
+| Topic | Found | Screened | Included | Summarised | What happened |
+|---|---|---|---|---|---|
+| [Evaluating retrieval-augmented generation](topics/rag-evaluation/review.md) | 153 | 153 | 15 | 12 | Two misleading passages were spotted by the reviewer but only noted as minor |
+| [Exoplanet atmospheres](topics/exoplanet-atmospheres/review.md) | 156 | 156 | 47 | 12 | Works outside computer science, but 35 relevant papers were only listed |
+| [Language models in classrooms](topics/llms-in-classrooms/review.md) | 561 or more | 200 | 16 | 12 | The search was far too broad and missed relevant papers |
+| [Sign language translation](topics/sign-language-translation/review.md) | 23 | 23 | 7 | 7 | The best fit: a small topic, with every included paper summarised |
+| [Medieval trade routes](topics/medieval-trade-routes/review.md) | 0 | 0 | 0 | 0 | The search found nothing, and the tool said so instead of inventing a review |
+
+The four written reviews took one to two minutes each. Of their 43 summaries, one was misleading and one left out its paper's main conclusion. The comparison section had a mistake in all four.
 
 The four written reviews were read once against the abstracts, by an AI assistant and not by an expert in each field, so there may be more mistakes than these:
 
@@ -42,6 +54,8 @@ The four written reviews were read once against the abstracts, by an AI assistan
 
 In `llms-in-classrooms`, two of the four searches matched 2,293 and 3,039 papers, and only the first 200 of each were read. A search that combined language models with education found 78 papers, of which this run screened 30. Most of the other 48 are off topic, but judging by their titles at least six are relevant: 2609.12949, 2611.18609, 2609.06315, 2609.05143, 2609.00584 and 2609.03857.
 
+## The claim check
+
 **`reviewer/dataset.json`**: the drafts of those seven reviews, for testing the claim check on its own. It marks 8 sentences known to be wrong, and 41 summaries in which no significant problem was found. `evaluate-reviewer` checks the drafts again and counts how many of the 8 it catches and how many sentences in the 41 good summaries it flags.
 
 - The earlier reviewer let all 8 through, because these are the mistakes left in finished reviews. That makes 0 of 8 its score by definition, and not a fair measure of how often it caught mistakes.
@@ -52,6 +66,8 @@ In `llms-in-classrooms`, two of the four searches matched 2,293 and 3,039 papers
 
 - It caught 1 of 8 both times, the one in `exoplanet-atmospheres`, and flagged 1 of the 193 sentences in good summaries. That flag was wrong: the reason it gave agrees with the sentence.
 - It also flagged six or seven other sentences per run, all in the comparison sections. At least two are real problems that hadn't been marked, such as 2609.03355 being grouped under "evaluation and reproducibility". At least three are wrong, two of them because a sentence about the whole review is checked with only the papers its own paragraph cites.
+
+## Second version
 
 **`second-version/`**: two of the five topics again, after the search and checking changes.
 
