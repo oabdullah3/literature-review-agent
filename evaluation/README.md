@@ -8,13 +8,13 @@
 - Decisions are matched against the 90 papers that were retrieved. In run 2 the model also returned an ID that was not among them, which is left out here.
 - Run 3's review status is inferred from its answer, which carried no "provisional" label. Its review log was not saved.
 
-**`new-runs/`**: this version with `deepseek-flash`, on 28 December 2026.
+**`new-runs/`**: this repo's first version with `deepseek-flash`, on 28 December 2026.
 
 - `review-1.json` is one full review with an earlier version, which screened at most 100 papers. 76 more were found and not screened. It ended as provisional. The reviewer step was changed and the limit raised to 200 afterwards, so it is not counted in the main README's results.
-- `review-2.json`, `review-3.json` and `review-4.json` are three full reviews with the current version. All three passed, after one, two and three rounds. `review-4.json` belongs to the [example review](../docs/example-review.md).
+- `review-2.json`, `review-3.json` and `review-4.json` are three full reviews with that limit and reviewer. All three passed, after one, two and three rounds. `review-4.json` belongs to the [example review](../docs/example-review.md).
 - `screening-3-runs.json` is the screening step alone, three times over the 12 labelled papers.
 
-Things to know when reading the three current reviews:
+Things to know when reading those three reviews:
 
 - The model writes a new search plan for each run. `review-2` and `review-4` wrote the same one, found the same 108 papers, gave 107 of them the same decision and included the same 15. `review-3` searched more widely and found 301 papers, of which 200 were screened and 23 included.
 - The overlap of 0.722 is therefore an average: 1.0 between `review-2` and `review-4`, and 0.583 between `review-3` and each of them. The four original runs all judged the same 90 papers, so the two overlap figures are not a like-for-like comparison.
@@ -27,7 +27,7 @@ To reproduce the figures:
 uv run python -m litreview compare "evaluation/original-runs/*.json" "evaluation/new-runs/review-[2-4].json"
 ```
 
-**`topics/`**: one review on each of five other topics, with the same model on the same day. Each folder has the review as the tool wrote it, the search plan and the decisions.
+**`topics/`**: one review on each of five other topics, with the same model and version on the same day. Each folder has the review as the tool wrote it, the search plan and the decisions.
 
 The four written reviews were read once against the abstracts, by an AI assistant and not by an expert in each field, so there may be more mistakes than these:
 
@@ -41,6 +41,30 @@ The four written reviews were read once against the abstracts, by an AI assistan
 | `sign-language-translation` | The comparison refers to quality losses reported by 2609.02796, whose abstract reports none | No |
 
 In `llms-in-classrooms`, two of the four searches matched 2,293 and 3,039 papers, and only the first 200 of each were read. A search that combined language models with education found 78 papers, of which this run screened 30. Most of the other 48 are off topic, but judging by their titles at least six are relevant: 2609.12949, 2611.18609, 2609.06315, 2609.05143, 2609.00584 and 2609.03857.
+
+**`reviewer/dataset.json`**: the drafts of those seven reviews, for testing the claim check on its own. It marks 8 sentences known to be wrong, and 41 summaries in which no significant problem was found. `evaluate-reviewer` checks the drafts again and counts how many of the 8 it catches and how many sentences in the 41 good summaries it flags.
+
+- The earlier reviewer let all 8 through, because these are the mistakes left in finished reviews. That makes 0 of 8 its score by definition, and not a fair measure of how often it caught mistakes.
+- A flagged sentence in a "good" summary may be a small real inaccuracy, so read the saved reasons before calling it a false alarm.
+- With 8 mistakes, one more or less is 13 points. Treat small differences as noise.
+
+**`reviewer/result-deepseek-flash.json`**: the second version's checker, run twice over those drafts.
+
+- It caught 1 of 8 both times, the one in `exoplanet-atmospheres`, and flagged 1 of the 193 sentences in good summaries. That flag was wrong: the reason it gave agrees with the sentence.
+- It also flagged six or seven other sentences per run, all in the comparison sections. At least two are real problems that hadn't been marked, such as 2609.03355 being grouped under "evaluation and reproducibility". At least three are wrong, two of them because a sentence about the whole review is checked with only the papers its own paragraph cites.
+
+**`second-version/`**: two of the five topics again, after the search and checking changes.
+
+| Topic | Version | Found | Screened | Included | Tokens | Seconds |
+|---|---|---|---|---|---|---|
+| `llms-in-classrooms` | first | 561 or more | 200 | 16 | 101,519 | 122 |
+| `llms-in-classrooms` | second | 98 | 98 | 14 | 92,730 | 124 |
+| `exoplanet-atmospheres` | first | 156 | 156 | 47 | 98,409 | 102 |
+| `exoplanet-atmospheres` | second | 135 | 135 | 41 | 103,375 | 141 |
+
+- Both versions included 9 of the same classroom papers and 39 of the same exoplanet papers.
+- Of the six classroom papers listed above as missed, the second run included 2609.12949, 2609.05143 and 2609.00584, called 2611.18609 and 2609.03857 borderline, and never found 2609.06315. It also never found 2609.06212, 2609.05346 and 2609.06095, which the first run had included.
+- Read against the abstracts, the two new comparison sections have no mistake as clear as those in the table above, but each has a weak sentence. One calls it a disagreement that two different planets differ in cloud cover. With only two reviews and a checker that catches little, this may be chance.
 
 Titles, abstracts and other metadata come from arXiv, which releases them under CC0.
 

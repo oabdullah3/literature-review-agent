@@ -2,9 +2,10 @@ import json
 
 import httpx
 import pytest
-from conftest import block, feed, good_reply, make_paper
+from conftest import block, feed, good_reply, make_paper, verdicts
 
 from litreview.arxiv import Arxiv
+from litreview.checks import sentences
 from litreview.config import Limits
 from litreview.models import Draft
 from litreview.pipeline import run
@@ -63,7 +64,6 @@ def test_only_flagged_sections_are_rewritten(model, request_, llm, arxiv):
         return reply
 
     model.overrides["write"] = writer
-    model.overrides["review"] = lambda prompt, call: {"issues": []}
     papers = [make_paper(1, abstract="Uses 2 models."), make_paper(2)]
     source = Arxiv(
         httpx.MockTransport(lambda r: httpx.Response(200, text=feed(papers))), sleep=lambda s: None
@@ -76,48 +76,149 @@ def test_only_flagged_sections_are_rewritten(model, request_, llm, arxiv):
 
 
 def test_open_problems_make_the_review_provisional(model, request_, llm, arxiv):
-    model.overrides["review"] = lambda prompt, call: {
-        "issues": [{"target": "2609.00001", "quote": "Summary of", "problem": "overstated", "fix": "soften"}]
-    }
+    model.overrides["review"] = lambda prompt, call: verdicts(prompt, wrong="Summary of 2609.00001")
     result = run(request_, llm, arxiv, limits=Limits(rounds=2))
     text = render(result)
     assert result.status == "provisional" and len(result.rounds) == 2
-    assert "**Provisional.**" in text and "2609.00001: overstated" in text
+    assert (
+        "**Provisional.**" in text
+        and "2609.00001: The abstract does not support this. It says: less than that" in text
+    )
 
 
-def test_reviewer_complaints_must_quote_the_draft(model, llm, papers):
-    model.overrides["review"] = lambda prompt, call: {
-        "issues": [
-            {"target": "2609.00001", "quote": "“Fast”  result", "problem": "real", "fix": "x"},
-            {"target": "2609.00001", "quote": "never written", "problem": "invented", "fix": "x"},
-            {"target": "2609.77777", "quote": "fast", "problem": "wrong target", "fix": "x"},
-            {"target": "2609.00001", "quote": "fast", "problem": "No issue here.", "verdict": "fine"},
-            {"target": "2609.00001", "quote": "fast", "problem": "wording", "verdict": "Minor", "fix": "x"},
-        ]
-    }
-    draft = Draft(summaries={"2609.00001": 'A "fast" result.'})
-    wrong, minor, dropped = review(llm, "topic", papers, draft, ["2609.00001"])
-    assert [i.problem for i in wrong] == ["real"] and [i.problem for i in minor] == ["wording"]
-    assert dropped == 3
-
-
-def test_minor_points_are_listed_but_do_not_block(model, request_, llm, arxiv):
-    """The first live run ended as provisional over a complaint that said "No issue here"."""
-
-    def reviewer(prompt, call):
-        def point(target, problem, verdict):
-            return {"target": target, "quote": "0000", "problem": problem, "verdict": verdict, "fix": "x"}
-
+def test_every_sentence_needs_a_usable_verdict(model, llm, papers):
+    def careless(prompt, call):
+        reply = verdicts(prompt, wrong="Second")
         if call == 1:
-            return {"issues": [point("2609.00001", "old", "minor"), point("2609.00001", "bad", "wrong")]}
-        return {"issues": [point("2609.00001", "new", "minor"), point("2609.00001", "No issue", "fine")]}
+            reply["verdicts"][0]["verdict"] = "maybe"  # not a verdict
+            reply["verdicts"][1]["source"] = ""  # no reason given
+            reply["verdicts"].append({"n": 99, "source": "x", "verdict": "unsupported"})  # no such sentence
+        return reply
 
-    model.overrides["review"] = reviewer
+    model.overrides["review"] = careless
+    draft = Draft(summaries={"2609.00001": "First one. Second one. Third one."})
+    checked = review(llm, "topic", papers, draft, ["2609.00001"])
+    assert [i.quote for i in checked.issues] == ["Second one."]
+    assert "less than that" in checked.issues[0].problem and checked.issues[0].fix == "soften"
+    assert (checked.judged, checked.unjudged) == (3, [])
+    assert "Sentences to judge: 1, 2" in model.prompts["review"][1]
+
+
+def test_sentences_the_reviewer_keeps_skipping_make_the_review_provisional(model, request_, llm, arxiv):
+    def skips(prompt, call):
+        reply = verdicts(prompt)
+        reply["verdicts"] = [v for v in reply["verdicts"] if v["n"] != 1]
+        return reply
+
+    model.overrides["review"] = skips
     result = run(request_, llm, arxiv)
-    text = render(result)
+    assert result.status == "provisional" and result.rounds[0].unjudged
+    assert "no usable verdict on" in render(result)
+
+
+def test_a_paragraph_is_checked_against_only_the_papers_it_cites(model, llm, papers):
+    draft = Draft(synthesis="One [2609.00001].\n\nTwo [2609.00002v1]. Three.\n\nNo citation.")
+    review(llm, "topic", papers, draft, ["synthesis"])
+    seen = sorted([p["id"] for p in block(prompt, "Papers:")] for prompt in model.prompts["review"])
+    assert seen == [["2609.00001"], ["2609.00001", "2609.00002", "2609.00003"], ["2609.00002"]]
+
+
+def test_approved_sentences_are_not_judged_again(model, request_, llm, arxiv):
+    """Otherwise a changed mind about good text could keep a review from ever passing."""
+
+    def writer(prompt, call):
+        reply = good_reply("write", prompt)
+        for item in reply["summaries"]:
+            item["summary"] = "Good part. " + ("Bad part." if call == 1 else "Fixed part.")
+        return reply
+
+    model.overrides["write"] = writer
+    model.overrides["review"] = lambda prompt, call: verdicts(prompt, wrong="Bad")
+    result = run(request_, llm, arxiv)
     assert result.status == "passed" and len(result.rounds) == 2
-    assert "Minor wording points" in text and "2609.00001: new" in text
-    assert "old" not in text and "No issue" not in text
+    assert result.rounds[1].judged == 2  # one new sentence in each of two summaries
+    assert "Good part." in model.prompts["review"][-1]  # still shown for context
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("Loss fell by 0.5 points. It rose later.", ["Loss fell by 0.5 points.", "It rose later."]),
+        ("Lee et al. Found it, e.g. BERT. [2609.00001] agrees.", 2),
+        ("It works (mostly.) Then it stops! Why?", 3),
+        ("", []),
+    ],
+)
+def test_sentences(text, expected):
+    found = sentences(text)
+    assert (found if isinstance(expected, list) else len(found)) == expected
+
+
+def counted(*totals):
+    """An arXiv that reports these totals in turn."""
+    queue = list(totals)
+    seen = []
+
+    def answer(request):
+        seen.append(request.url.params["search_query"])
+        total = queue.pop(0)
+        return httpx.Response(200, text=feed([make_paper(1)] if total else [], total))
+
+    return Arxiv(httpx.MockTransport(answer), sleep=lambda s: None), seen
+
+
+def test_a_search_that_matches_too_much_is_rewritten(model, request_, llm):
+    def planner(prompt, call):
+        plan = {**good_reply("plan", prompt), "include": [f"rule {call}"]}
+        plan["queries"] = [{"all_of": [["LLM"]] if call == 1 else [["LLM"], ["school"]]}]
+        return plan
+
+    model.overrides["plan"] = planner
+    source, seen = counted(3000, 1)
+    result = run(request_, llm, source)
+    assert [c.totals for c in result.plan_checks] == [[3000], [1]]
+    assert '"matches": 3000' in model.prompts["plan"][1]
+    assert result.plan.queries[0].all_of == [["LLM"], ["school"]]
+    assert result.plan.include == ["rule 1"]  # only the searches change
+    assert len(seen) == 2  # the page read for counting is used for the search too
+    assert "Incomplete search" not in render(result)
+
+
+def test_the_best_plan_is_used_and_the_problem_shown_first(model, request_, llm):
+    totals = {"one": 900, "two": 350, "three": 5000}
+
+    def planner(prompt, call):
+        return {**good_reply("plan", prompt), "queries": [{"all_of": [[list(totals)[call - 1]]]}]}
+
+    def answer(request):
+        [total] = [n for word, n in totals.items() if f'"{word}"' in request.url.params["search_query"]]
+        return httpx.Response(200, text=feed([make_paper(1)], total))
+
+    model.overrides["plan"] = planner
+    source = Arxiv(httpx.MockTransport(answer), sleep=lambda s: None)
+    result = run(request_, llm, source)
+    assert [c.totals for c in result.plan_checks] == [[900], [350], [5000]]
+    assert result.plan.queries[0].all_of == [["two"]] and result.searches[0].total == 350
+    assert render(result).index("**Incomplete search.**") < render(result).index("## Papers")
+
+
+def test_a_plan_that_finds_nothing_is_tried_again(model, request_, llm):
+    source, _ = counted(0, 0, 0)
+    result = run(request_, llm, source)
+    assert result.status == "empty" and len(result.plan_checks) == 3
+    assert "None of the queries matches any paper" in model.prompts["plan"][1]
+
+
+def test_a_plan_given_by_the_user_is_not_changed(model, request_, llm, arxiv, plan):
+    result = run(request_, llm, arxiv, plan)
+    assert result.plan == plan and "plan" not in model.prompts
+
+
+def test_papers_over_the_limit_are_listed_by_theme(request_, llm, arxiv):
+    text = render(run(request_, llm, arxiv, limits=Limits(summarised=1)))
+    listed = text[text.index("## Also relevant") : text.index("## Coverage")]
+    assert "**Data**" in listed
+    assert "- [Faster training](https://arxiv.org/abs/2609.00002v1): main contribution" in listed
 
 
 def test_unusable_reviewer_means_provisional(model, request_, llm, arxiv):

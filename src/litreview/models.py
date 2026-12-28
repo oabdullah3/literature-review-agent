@@ -88,8 +88,8 @@ class Round(BaseModel):
     number: int
     targets: list[str]
     issues: list[Issue]
-    minor: list[Issue] = []  # wording points the reviewer itself says would not mislead anyone
-    discarded: int = 0  # complaints about text that is not in the draft, or that the reviewer took back
+    judged: int = 0  # sentences the reviewer gave a verdict on
+    unjudged: list[str] = []  # sentences it never gave a usable verdict on
 
 
 class Prerequisite(BaseModel):
@@ -116,6 +116,13 @@ class SearchLog(BaseModel):
     error: str = ""
 
 
+class PlanCheck(BaseModel):
+    """How many papers each search of one plan matches."""
+
+    queries: list[Query]
+    totals: list[int]
+
+
 class RunRecord(BaseModel):
     """The part of a run that can be compared between systems."""
 
@@ -134,6 +141,7 @@ class Result(BaseModel):
     model: str
     status: Literal["passed", "provisional", "empty"]
     plan: Plan
+    plan_checks: list[PlanCheck] = []  # one per version of the plan, the last being the newest
     searches: list[SearchLog]
     papers: list[Paper]
     decisions: dict[str, Decision]
@@ -143,6 +151,7 @@ class Result(BaseModel):
     draft: Draft
     rounds: list[Round]
     path: LearningPath | None
+    search_problems: list[str] = []  # shown at the top of the review
     warnings: list[str]
     usage: dict[str, dict[str, int]]
     seconds: float

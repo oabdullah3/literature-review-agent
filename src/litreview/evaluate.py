@@ -11,8 +11,9 @@ from statistics import mean
 from pydantic import BaseModel
 
 from . import steps
+from .checks import sentences
 from .llm import LLM
-from .models import Paper, Plan, RunRecord
+from .models import Draft, Paper, Plan, RunRecord
 
 
 class Dataset(BaseModel):
@@ -68,6 +69,76 @@ def evaluate_screening(llm: LLM, dataset: Dataset, runs: int, batch_size: int = 
         "overlap": _round(overlap(chosen)),
         "tokens_per_run": (used.get("input_tokens", 0) + used.get("output_tokens", 0)) // runs,
         "decisions": all_decisions,
+    }
+
+
+class KnownMistake(BaseModel):
+    target: str  # a paper ID or "synthesis"
+    quote: str  # words from the sentence that is wrong
+    note: str
+
+
+class ReviewedDraft(BaseModel):
+    """A finished draft that was read against its abstracts."""
+
+    name: str
+    topic: str
+    papers: list[Paper]
+    draft: Draft
+    mistakes: list[KnownMistake]
+    clean: list[str]  # summaries in which that reading found no significant problem
+
+
+class ReviewerDataset(BaseModel):
+    cases: list[ReviewedDraft]
+
+
+def evaluate_reviewer(llm: LLM, dataset: ReviewerDataset, runs: int) -> dict:
+    """Check finished drafts again, and count the known mistakes caught and the good sentences flagged."""
+    known = sum(len(c.mistakes) for c in dataset.cases)
+    good = sum(len(sentences(c.draft.text(t))) for c in dataset.cases for t in c.clean)
+    everything = sum(
+        len(sentences(text))
+        for c in dataset.cases
+        for text in (*c.draft.summaries.values(), c.draft.synthesis)
+    )
+    caught, alarms, flagged, unjudged, details = [], [], [], [], []
+    for _ in range(runs):
+        cases = []
+        for case in dataset.cases:
+            targets = [p.id for p in case.papers] + ["synthesis"]
+            found = steps.review(llm, case.topic, case.papers, case.draft, targets)
+            hits = [
+                any(i.target == m.target and m.quote in i.quote for i in found.issues) for m in case.mistakes
+            ]
+            cases.append(
+                {
+                    "name": case.name,
+                    "caught": [m.quote for m, hit in zip(case.mistakes, hits, strict=True) if hit],
+                    "missed": [m.quote for m, hit in zip(case.mistakes, hits, strict=True) if not hit],
+                    "false_alarms": sum(i.target in case.clean for i in found.issues),
+                    "unjudged": len(found.unjudged),
+                    "flagged": [i.model_dump(include={"target", "quote", "problem"}) for i in found.issues],
+                }
+            )
+        caught.append(sum(len(c["caught"]) for c in cases))
+        alarms.append(sum(c["false_alarms"] for c in cases))
+        flagged.append(sum(len(c["flagged"]) for c in cases))
+        unjudged.append(sum(c["unjudged"] for c in cases))
+        details.append(cases)
+    used = llm.usage.get("review", {})
+    return {
+        "model": llm.settings.model,
+        "runs": runs,
+        "known_mistakes": known,
+        "caught": round(mean(caught), 1),
+        "good_sentences": good,
+        "false_alarms": round(mean(alarms), 1),
+        "all_sentences": everything,
+        "flagged": round(mean(flagged), 1),
+        "unjudged": round(mean(unjudged), 1),
+        "tokens_per_run": (used.get("input_tokens", 0) + used.get("output_tokens", 0)) // runs,
+        "details": details,
     }
 
 

@@ -3,6 +3,7 @@ import re
 from pathlib import Path
 
 import pytest
+from conftest import verdicts
 
 from litreview import cli
 from litreview.config import ConfigError, Limits, load_env_file, load_limits, load_settings
@@ -148,9 +149,7 @@ def test_the_command_line_reads_dot_env(monkeypatch, tmp_path, model, llm, arxiv
     used = []
     monkeypatch.setattr(cli, "LLM", lambda settings: used.append(settings) or llm)
     monkeypatch.setattr(cli, "Arxiv", lambda: arxiv)
-    model.overrides["review"] = lambda prompt, call: {
-        "issues": [{"target": "2609.00001", "quote": "Summary of", "problem": "p", "fix": "f"}]
-    }
+    model.overrides["review"] = lambda prompt, call: verdicts(prompt, wrong="Summary of")
 
     def rounds(*flags):
         out = tmp_path / f"out{len(used)}"

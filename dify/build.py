@@ -1,9 +1,9 @@
-"""Builds the two Dify apps from the same prompts the Python pipeline uses.
+"""Builds the two Dify apps, from the Python pipeline's prompts except where dify/prompts has its own.
 
     uv run python dify/build.py [--provider PLUGIN --model NAME]
 
 Dify's own export mixes logic with canvas positions, which makes changes hard to review. Here the graph is
-code, the prompts live in one place, and each Code node is a normal Python file with tests.
+code, the prompts are plain files, and each Code node is a normal Python file with tests.
 """
 
 from __future__ import annotations
@@ -133,7 +133,9 @@ class App:
         self, id: str, title: str, prompt: str, x: int, slots: dict, temperature: float, parent="", y=0
     ) -> str:
         self.uses_model = True
-        system, user = (PROMPTS / f"{prompt}.md").read_text(encoding="utf-8").split("---user---", 1)
+        own = HERE / "prompts" / f"{prompt}.md"
+        source = own if own.exists() else PROMPTS / f"{prompt}.md"
+        system, user = source.read_text(encoding="utf-8").split("---user---", 1)
         user = re.sub(r"\{\{(\w+)\}\}", lambda m: f"{{{{#{slots[m.group(1)]}#}}}}", user)
         return self.node(
             id,

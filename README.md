@@ -66,7 +66,7 @@ Those two lines are all you need. Everything else in the file already has a sens
 uv run python -m litreview review "LLM pretraining" --from 2026-08-31 --to 2026-09-04 --max-candidates 30
 ```
 
-Progress appears as it works, and then the review. It is also saved as `review.md` in a new folder under `runs/`. This small run makes about 10 requests to the model. Without `--max-candidates 30` it screens up to 200 papers and makes 15 to 30, which matters because free models have a daily limit.
+Progress appears as it works, and then the review. It is also saved as `review.md` in a new folder under `runs/`. This small run makes roughly 15 requests to the model. Without `--max-candidates 30` it screens up to 200 papers and makes more, which matters because free models have a daily limit.
 
 Now try your own topic and dates. A range of a few days to two weeks works well for a busy topic.
 
@@ -102,7 +102,7 @@ Any service with an OpenAI-compatible API works. Put one of these in `.env` inst
 | `LITREVIEW_MAX_PAPERS` | 12 | `--max-papers` | Most papers to summarise |
 | `LITREVIEW_ROUNDS` | 3 | `--rounds` | Most rounds of writing and checking |
 | `LITREVIEW_BATCH_SIZE` | 10 | | Papers judged in one request |
-| `LITREVIEW_CONCURRENCY` | 4 for `deepseek`, otherwise 1 | | Screening requests sent at the same time |
+| `LITREVIEW_CONCURRENCY` | 4 for `deepseek`, otherwise 1 | | Screening and checking requests sent at the same time |
 | `LITREVIEW_TIMEOUT` | 180 | | Seconds to wait for one reply |
 
 If a setting appears in several places, a command-line flag wins, then a variable set in the terminal, then `.env`. [env.example](env.example) lists every setting.
@@ -132,7 +132,9 @@ Copy the `id` from the reply into `GET /reviews/{job_id}` to read the result. Se
 ```mermaid
 flowchart LR
     A[Topic and dates] --> B[Plan]
-    B --> C[Search arXiv]
+    B --> P[Count matches]
+    P -->|too many or none| B
+    P --> C[Search arXiv]
     C --> D[Screen in batches]
     D -->|skipped papers| D
     D --> E[Write]
@@ -147,7 +149,8 @@ AI models are good at judging and writing, but they skip items, invent details a
 - **Titles, dates and links** are copied from arXiv. The model never writes them.
 - **Every number** in a summary must appear in that paper's abstract, or the summary goes back to be fixed.
 - **No paper is silently skipped.** Papers are screened ten at a time. Any the model leaves out are asked about again, and any still missing are named in the review.
-- **A second check** looks for claims the abstracts don't support. It has to quote the text it objects to.
+- **A search that matches far too many papers**, or none, is rewritten before anything is screened.
+- **Every sentence is checked** against the abstracts of the papers it is about. The model must give a verdict on each one, and code asks again if it skips any.
 - **Approved text stays approved.** Only sections with problems are rewritten.
 
 [docs/architecture.md](docs/architecture.md) covers each step and the reasons behind it.
@@ -158,7 +161,7 @@ AI models are good at judging and writing, but they skip items, invent details a
 | Path | Contents |
 |---|---|
 | `src/litreview/` | The Python pipeline. Start with `pipeline.py` |
-| `src/litreview/prompts/` | The five prompts, shared with the Dify version |
+| `src/litreview/prompts/` | The five prompts. The Dify version shares all but the review prompt |
 | `dify/` | The two Dify apps, and `build.py`, which generates them |
 | `evaluation/` | Labelled papers and recorded runs |
 | `tests/` | Tests that need no key |
@@ -168,9 +171,11 @@ AI models are good at judging and writing, but they skip items, invent details a
 
 ## Results
 
+The first two parts below are from the first version. [What changed after that](#second-version) comes last.
+
 This project began as a Dify workflow that screened 90 papers in a single request. Its logs showed the problems this version sets out to fix.
 
-| "LLM pretraining", 31 Aug to 4 Sep 2026 | Original workflow | This version |
+| "LLM pretraining", 31 Aug to 4 Sep 2026 | Original workflow | This repo, first version |
 |---|---|---|
 | Runs | 4 | 3 |
 | Model | qwen-max | deepseek-flash |
@@ -202,10 +207,21 @@ One run each on five topics chosen to test different things, all from September 
 
 The four written reviews took one to two minutes each. Their 43 summaries were compared with the abstracts: one was misleading, and one left out its paper's main conclusion. The section comparing the papers had a mistake in all four.
 
+### Second version
+
+Those results led to three changes. Two did what they were meant to, and one mostly didn't:
+
+- **Checking the searches first worked.** For classrooms, the model's plan again had a search that was too broad (546 matches). It was rewritten, and the run found 98 papers and screened them all, instead of 200 out of 561 or more. Of six relevant papers missed before, it screened five and included three. It also lost three papers the first run had included, so it is better but not complete.
+- **Listing the leftover papers worked.** The exoplanet review now names 29 more relevant papers, by theme and with a reason, at no extra cost.
+- **Checking every sentence barely helped.** Tested on finished drafts with 8 known mistakes, it caught 1, the same one in both runs. It rarely objects to good text: 1 of 193 sentences. The model gives a verdict on every sentence, but approves most of the wrong ones too.
+
+These are one run per topic, and two for the checker, all with `deepseek-flash`. A stronger reviewing model hasn't been tried. The new reviews are in [evaluation/second-version](evaluation/second-version).
+
 [evaluation/README.md](evaluation/README.md) has the data, the definitions and each mistake. To measure it yourself:
 
 ```
 uv run python -m litreview evaluate --runs 3
+uv run python -m litreview evaluate-reviewer --runs 3
 uv run python -m litreview compare "evaluation/original-runs/*.json" "runs/*/record.json"
 ```
 
@@ -219,7 +235,7 @@ They use a scripted model, and run both Dify apps in [graphon](https://github.co
 
 ## What works and what doesn't
 
-This project is finished for now. This is where it stands, based on the runs above.
+This is based on all the runs above.
 
 **What works**
 
@@ -227,24 +243,24 @@ This project is finished for now. This is where it stands, based on the runs abo
 - **Summaries of single papers are mostly reliable.** No significant problem was found in 41 of the 43 checked.
 - **It isn't tied to AI topics.** Exoplanets worked with no changes.
 - **It says when it finds nothing.**
+- **It notices searches that are far too broad** and rewrites them before screening.
 
 **What doesn't**
 
-- **The section comparing the papers can't be trusted yet.** All seven reviews checked had a mistake there. Often a real result is described as something it isn't, which checking numbers can't catch.
-- **The reviewing model is too lenient.** It misses some mistakes and calls others minor, and minor points don't trigger a correction.
-- **Everything depends on the search plan.** For classrooms, the model searched for "language model" and "education" separately instead of together. At least six papers that look relevant were never screened.
-- **Busy topics are cut short.** By default, at most 200 papers are screened and 12 summarised.
+- **The section comparing the papers can't be trusted yet.** All seven first-version reviews had a mistake there. Often a real result is described as something it isn't, which checking numbers can't catch.
+- **The reviewing model misses most subtle mistakes.** Making it judge every sentence caught only 1 of 8.
+- **Everything depends on the search plan.** Counting matches catches a search that is too broad, but not one that is too narrow or misses a synonym.
+- **Busy topics are cut short.** By default, at most 200 papers are screened and 12 summarised. The other relevant papers are only listed, with a reason for each.
 - **It only sees arXiv, and only titles and abstracts.** Subjects that rarely publish there, such as history, law and most of medicine, are out of reach.
 
 Use it to decide what to read, not as a substitute for reading or as a systematic review.
 
 **What could come next**, most useful first:
 
-1. Check the search plan before using it, and ask for a narrower one when it matches far too many papers.
-2. Correct minor points too, and check the comparison section one sentence at a time against only the papers it cites.
-3. Group the papers by theme when many are relevant, so that more than 12 are covered.
-4. Test on more labelled topics, with several runs each.
-5. Add a second source, such as OpenAlex, for subjects outside arXiv.
+1. Try a stronger or reasoning model for the checking step, since asking the same model more carefully wasn't enough.
+2. Copy the two changes that worked into the Dify workflow.
+3. Test on more labelled topics, with several runs each.
+4. Add a second source, such as OpenAlex, for subjects outside arXiv.
 
 ## Background
 

@@ -7,11 +7,12 @@ import re
 from collections.abc import Iterable
 from concurrent.futures import ThreadPoolExecutor
 from importlib.resources import files
+from typing import Literal
 
-from pydantic import BaseModel, ValidationError
+from pydantic import BaseModel, Field, ValidationError, field_validator
 
 from .arxiv import build_query
-from .checks import normalise
+from .checks import cited_ids, normalise, sentences
 from .llm import LLM, LLMOutputError
 from .models import SYNTHESIS, Decision, Draft, Issue, LearningPath, Paper, Plan, Request
 
@@ -39,7 +40,7 @@ def rules_text(plan: Plan) -> str:
     return _dump(plan.model_dump(include={"include", "borderline", "exclude", "themes"}))
 
 
-def make_plan(llm: LLM, request: Request) -> Plan:
+def _planner(llm: LLM, request: Request, extra: str = "", attempts: int = 3) -> Plan:
     system, user = load_prompt("plan")
 
     def check(plan: Plan) -> str | None:
@@ -50,19 +51,45 @@ def make_plan(llm: LLM, request: Request) -> Plan:
                 return str(error)
         return None
 
-    return llm.structured(
-        "plan",
-        system,
-        fill(
-            user,
-            topic=request.topic,
-            date_from=request.date_from.isoformat(),
-            date_to=request.date_to.isoformat(),
-            notes=request.notes or "none",
-        ),
-        Plan,
-        check,
+    prompt = fill(
+        user,
+        topic=request.topic,
+        date_from=request.date_from.isoformat(),
+        date_to=request.date_to.isoformat(),
+        notes=request.notes or "none",
     )
+    return llm.structured("plan", system, prompt + extra, Plan, check, attempts=attempts)
+
+
+def make_plan(llm: LLM, request: Request) -> Plan:
+    return _planner(llm, request)
+
+
+def plan_problem(totals: list[int], most: int) -> str:
+    """What is wrong with a plan's searches, judging only by how many papers each one matches."""
+    if not any(totals):
+        return (
+            "None of the queries matches any paper. Use fewer concepts per query, "
+            "or more synonyms and more common words. Stay on the topic."
+        )
+    if any(total > most for total in totals):
+        return (
+            f"Only the first {most} matches of a query can be read, and at least one query has more. "
+            "Narrow each of those. A query must contain every main concept of the topic, each as its own "
+            'list inside "all_of". A query with only one of the concepts finds papers from other fields. '
+            "If a query already has them all, use more specific words. Leave the other queries as they are."
+        )
+    return ""
+
+
+def revise_queries(llm: LLM, request: Request, plan: Plan, totals: list[int], problem: str) -> Plan:
+    """Ask for better searches. The screening rules stay as they were."""
+    found = [{**q.model_dump(), "matches": n} for q, n in zip(plan.queries, totals, strict=True)]
+    extra = (
+        f"\n\nYour earlier queries, with the number of papers each one matches:\n{_dump(found)}"
+        f"\n\nProblem: {problem}\nReturn the full JSON object again with corrected queries."
+    )
+    return plan.model_copy(update={"queries": _planner(llm, request, extra).queries})
 
 
 class _Decisions(BaseModel):
@@ -152,46 +179,116 @@ def write(
     return Draft(summaries=summaries, synthesis=synthesis)
 
 
-class _Issues(BaseModel):
-    class Item(BaseModel):
-        target: str
-        quote: str
-        problem: str
-        verdict: str = "wrong"  # an unknown or missing verdict counts as a real problem
-        fix: str = ""
+class _Verdicts(BaseModel):
+    verdicts: list[dict]
 
-    issues: list[Item]
+
+class _Verdict(BaseModel):
+    n: int
+    source: str = Field(min_length=1)
+    verdict: Literal["supported", "unsupported"]
+    fix: str = ""
+
+    @field_validator("verdict", mode="before")
+    @classmethod
+    def _plain(cls, value: object) -> object:
+        return value.strip().lower() if isinstance(value, str) else value
+
+
+class Checked(BaseModel):
+    issues: list[Issue] = []
+    judged: int = 0
+    unjudged: list[str] = []
+
+
+def _passages(papers: list[Paper], draft: Draft, targets: list[str]) -> list[tuple[str, str, list[Paper]]]:
+    """Every passage to check, with only the papers it is about."""
+    by_id = {p.id: p for p in papers}
+    found = [(t, draft.text(t), [by_id[t]]) for t in targets if t != SYNTHESIS]
+    if SYNTHESIS in targets:
+        for paragraph in re.split(r"\n\s*\n", draft.synthesis):
+            cited = cited_ids(paragraph)
+            found.append((SYNTHESIS, paragraph, [p for p in papers if p.id in cited] or papers))
+    return [passage for passage in found if passage[1].strip()]
 
 
 def review(
-    llm: LLM, topic: str, papers: list[Paper], draft: Draft, targets: list[str]
-) -> tuple[list[Issue], list[Issue], int]:
-    """Ask for unsupported claims. Returns real problems, minor points, and how many complaints were dropped.
+    llm: LLM,
+    topic: str,
+    papers: list[Paper],
+    draft: Draft,
+    targets: list[str],
+    approved: set[tuple[str, str]] | None = None,
+    passes: int = 3,
+) -> Checked:
+    """Get a verdict on every sentence of `targets`. Sentences without one are asked about again.
 
-    A complaint is dropped if its quote isn't in the draft, or if the reviewer decided the text is fine.
+    `approved` holds sentences that already passed. They are shown but not judged again, and new ones are
+    added to it.
     """
     system, user = load_prompt("review")
-    reply = llm.structured(
-        "review",
-        system,
-        fill(
-            user,
-            topic=topic,
-            targets=", ".join(targets),
-            papers=_papers(_relevant(papers, targets)),
-            draft=_dump({t: draft.text(t) for t in targets}),
-        ),
-        _Issues,
-        temperature=0.0,
+    approved = set() if approved is None else approved
+    passages = _passages(papers, draft, targets)
+    # The comparison is checked one paragraph per call, and summaries a few per call.
+    summaries = [p for p in passages if p[0] != SYNTHESIS]
+    groups = [summaries[i : i + 4] for i in range(0, len(summaries), 4)]
+    groups += [[p] for p in passages if p[0] == SYNTHESIS]
+
+    def check(group: list[tuple[str, str, list[Paper]]]) -> Checked:
+        numbered = [(target, text) for target, passage, _ in group for text in sentences(passage)]
+        waiting = [n for n, item in enumerate(numbered, 1) if (item[0], normalise(item[1])) not in approved]
+        shown: dict[str, list[dict]] = {}
+        for n, (target, text) in enumerate(numbered, 1):
+            shown.setdefault(target, []).append({"n": n, "text": text})
+        verdicts: dict[int, _Verdict] = {}
+        for _ in range(passes):
+            missing = [n for n in waiting if n not in verdicts]
+            if not missing:
+                break
+            prompt = fill(
+                user,
+                topic=topic,
+                papers=_papers({p.id: p for _, _, about in group for p in about}.values()),
+                passages=_dump([{"section": t, "sentences": s} for t, s in shown.items()]),
+                numbers=", ".join(map(str, missing)),
+            )
+            try:
+                reply = llm.structured("review", system, prompt, _Verdicts, temperature=0.0, attempts=1)
+            except LLMOutputError:
+                continue
+            for item in reply.verdicts:
+                try:
+                    verdict = _Verdict.model_validate(item)
+                except ValidationError:
+                    continue
+                if verdict.n in missing:
+                    verdicts.setdefault(verdict.n, verdict)
+        issues = [
+            Issue(
+                target=numbered[n - 1][0],
+                quote=numbered[n - 1][1],
+                problem=f"The abstract does not support this. It says: {v.source}",
+                fix=v.fix,
+                found_by="model",
+            )
+            for n, v in sorted(verdicts.items())
+            if v.verdict == "unsupported"
+        ]
+        approved.update(
+            (numbered[n - 1][0], normalise(numbered[n - 1][1]))
+            for n, v in verdicts.items()
+            if v.verdict == "supported"
+        )
+        unjudged = [numbered[n - 1][1] for n in waiting if n not in verdicts]
+        return Checked(issues=issues, judged=len(verdicts), unjudged=unjudged)
+
+    with ThreadPoolExecutor(max_workers=llm.settings.concurrency) as pool:
+        parts = list(pool.map(check, groups))
+    return Checked(
+        issues=[i for part in parts for i in part.issues],
+        judged=sum(part.judged for part in parts),
+        unjudged=[text for part in parts for text in part.unjudged],
     )
-    wrong, minor = [], []
-    for item in reply.issues:
-        quote, verdict = normalise(item.quote), normalise(item.verdict)
-        in_draft = item.target in targets and quote and quote in normalise(draft.text(item.target))
-        if in_draft and verdict != "fine":
-            issue = Issue(**item.model_dump(exclude={"verdict"}), found_by="model")
-            (minor if verdict == "minor" else wrong).append(issue)
-    return wrong, minor, len(reply.issues) - len(wrong) - len(minor)
 
 
 def plan_reading(llm: LLM, topic: str, papers: list[Paper], draft: Draft) -> LearningPath:

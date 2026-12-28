@@ -120,7 +120,7 @@ def test_native_app_revises_only_what_failed(serve, model, monkeypatch):
 
     point = {"target": "2609.00002", "quote": "Summary", "problem": "wording", "verdict": "minor", "fix": "x"}
     model.overrides = {"screen": forgetful, "write": writer}
-    model.overrides["review"] = lambda prompt, call: {"issues": [point] if call == 1 else []}
+    model.overrides["dify-review"] = lambda prompt, call: {"issues": [point] if call == 1 else []}
     answer = execute(native_with(serve, papers), model, monkeypatch)
     assert "12 papers found, 12 screened: 11 included, 0 borderline, 1 excluded" in answer
     assert "Provisional" not in answer and "99%" not in answer
@@ -132,7 +132,7 @@ def test_native_app_revises_only_what_failed(serve, model, monkeypatch):
 
 
 def test_native_app_stops_after_three_rounds(serve, model, monkeypatch):
-    model.overrides["review"] = lambda prompt, call: {
+    model.overrides["dify-review"] = lambda prompt, call: {
         "issues": [{"target": "2609.00001", "quote": "Summary of", "problem": "overstated", "fix": "soften"}]
     }
     answer = execute(native_with(serve, [make_paper(1), make_paper(2)]), model, monkeypatch)

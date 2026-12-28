@@ -25,6 +25,15 @@ def render(result: Result) -> str:
             "",
         ]
 
+    if result.search_problems:
+        lines += [
+            "> **Incomplete search.** "
+            + " ".join(result.search_problems)
+            + " Relevant papers may be missing. "
+            "Try a narrower topic or fewer days.",
+            "",
+        ]
+
     if result.included:
         lines += ["## Papers", ""]
         for pid in result.included:
@@ -60,8 +69,30 @@ def render(result: Result) -> str:
             lines += [f"   - Goal: {step.goal}"]
         lines += ["", f"**Open question:** {result.path.question}", ""]
 
+    lines += _also_relevant(result, papers)
     lines += _coverage(result, papers)
     return "\n".join(lines).rstrip() + "\n"
+
+
+def _also_relevant(result: Result, papers: dict) -> list[str]:
+    """Included papers over the size limit, by theme, with the reason the screening gave for each."""
+    if not result.not_summarised:
+        return []
+    themes: dict[str, list[str]] = {}
+    for pid in result.not_summarised:
+        themes.setdefault(result.decisions[pid].theme.strip() or "Other", []).append(pid)
+    lines = [
+        "## Also relevant",
+        "",
+        f"These {len(result.not_summarised)} papers were included too, but are over the limit for summaries. "
+        "The notes come from the screening step and were not checked.",
+        "",
+    ]
+    for theme, ids in themes.items():
+        lines += [f"**{theme}**", ""]
+        lines += [f"- [{papers[i].title}]({papers[i].link}): {result.decisions[i].reason}" for i in ids]
+        lines.append("")
+    return lines
 
 
 def _coverage(result: Result, papers: dict) -> list[str]:
@@ -78,7 +109,7 @@ def _coverage(result: Result, papers: dict) -> list[str]:
         )
     if result.not_summarised:
         lines.append(
-            f"- Included but not summarised, over the size limit: {_ids(result.not_summarised, papers)}."
+            f"- Included but not summarised: {len(result.not_summarised)}, listed under Also relevant."
         )
     borderline = [k for k, d in result.decisions.items() if d.decision == "borderline"]
     if borderline:
@@ -92,12 +123,6 @@ def _coverage(result: Result, papers: dict) -> list[str]:
     if result.status == "provisional" and result.rounds and result.rounds[-1].issues:
         lines += ["## Open problems", ""]
         lines += [f"- {i.target}: {i.problem}" for i in result.rounds[-1].issues]
-        lines.append("")
-    # A section's points count from the last round that checked it, because earlier text is gone.
-    minor = {t: [i for i in r.minor if i.target == t] for r in result.rounds for t in r.targets}
-    if any(minor.values()):
-        lines += ["## Minor wording points", "", "Noted by the reviewer, but not seen as misleading.", ""]
-        lines += [f"- {i.target}: {i.problem}" for found in minor.values() for i in found]
         lines.append("")
     return lines
 

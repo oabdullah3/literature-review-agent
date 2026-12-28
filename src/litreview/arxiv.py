@@ -80,6 +80,7 @@ class Arxiv:
         self._sleep = sleep
         self._retries = retries
         self._started = False
+        self._first_pages: dict[tuple[str, int], tuple[int, list[Paper]]] = {}
 
     def collect(
         self, queries: list[str], date_from: date, date_to: date, per_query: int = 200, limit: int = 200
@@ -107,12 +108,22 @@ class Arxiv:
         kept = list(unique.values())[:limit]
         return kept, logs, len(unique) - len(kept)
 
+    def count(self, query: str, per_query: int = 200) -> int:
+        """How many papers match. The page it reads is kept, so `collect` doesn't fetch it again."""
+        size = min(PAGE, per_query)
+        page = self._fetch({"search_query": query, "start": 0, "max_results": size})
+        self._first_pages[query, size] = page
+        return page[0]
+
     def _search(self, query: str, wanted: int) -> tuple[int, list[Paper]]:
         papers: list[Paper] = []
         total = 0
         while len(papers) < wanted:
             size = min(PAGE, wanted - len(papers))
-            total, page = self._fetch({"search_query": query, "start": len(papers), "max_results": size})
+            kept = None if papers else self._first_pages.pop((query, size), None)
+            total, page = kept or self._fetch(
+                {"search_query": query, "start": len(papers), "max_results": size}
+            )
             papers += page
             if not page or len(papers) >= total:
                 break

@@ -1,0 +1,245 @@
+{
+  "model": "BSc/deepseek-flash",
+  "runs": 2,
+  "known_mistakes": 8,
+  "caught": 1,
+  "good_sentences": 193,
+  "false_alarms": 1,
+  "all_sentences": 447,
+  "flagged": 7.5,
+  "unjudged": 0,
+  "tokens_per_run": 140459,
+  "details": [
+    [
+      {
+        "name": "llm-pretraining-2",
+        "caught": [],
+        "missed": [
+          "less than one-tenth of the conventional budget"
+        ],
+        "false_alarms": 0,
+        "unjudged": 0,
+        "flagged": []
+      },
+      {
+        "name": "llm-pretraining-3",
+        "caught": [],
+        "missed": [
+          "reduces communication cost by up to 1.17-1.31x"
+        ],
+        "false_alarms": 0,
+        "unjudged": 0,
+        "flagged": [
+          {
+            "target": "synthesis",
+            "problem": "The abstract does not support this. It says: 2609.04180 and 2608.30627 concern token allocation/representation; 2609.05766 is about crawl targeting and quality, not token allocation as the binding constraint; FP4 papers concern numerics/throughput, not token allocation.",
+            "quote": "These approaches differ in mechanism but share the premise that token allocation, not raw volume, is the binding constraint."
+          }
+        ]
+      },
+      {
+        "name": "llm-pretraining-4",
+        "caught": [],
+        "missed": [
+          "addresses distillation rather than pre-training from scratch"
+        ],
+        "false_alarms": 0,
+        "unjudged": 0,
+        "flagged": [
+          {
+            "target": "synthesis",
+            "problem": "The abstract does not support this. It says: 2608.30114: reproducible pipeline, paired significance tests, documented evaluation pitfall; 2609.03355: distillation method with benchmark experiments, no evaluation/reproducibility focus",
+            "quote": "Two papers foreground evaluation and reproducibility."
+          }
+        ]
+      },
+      {
+        "name": "rag-evaluation",
+        "caught": [],
+        "missed": [
+          "for both models",
+          "Reranking is beneficial in some settings"
+        ],
+        "false_alarms": 0,
+        "unjudged": 0,
+        "flagged": []
+      },
+      {
+        "name": "exoplanet-atmospheres",
+        "caught": [
+          "longer-wavelength observations may resolve"
+        ],
+        "missed": [],
+        "false_alarms": 0,
+        "unjudged": 0,
+        "flagged": [
+          {
+            "target": "synthesis",
+            "problem": "The abstract does not support this. It says: 2609.31966 notes thermal emission degenerate with reflected light, longer wavelengths needed; 2609.26874 notes degeneracy between thick atmosphere and high albedo, resolved by visible-light phase curves, not longer wavelengths",
+            "quote": "These results differ in whether an atmosphere, a reflective surface, or another explanation is favored, and [2609.31966] and [2609.26874] both note the degeneracy between thermal emission and reflected light that longer-wavelength observations may resolve."
+          },
+          {
+            "target": "synthesis",
+            "problem": "The abstract does not support this. It says: 2609.05264 says more observations needed to identify molecules; 2609.36206 says MIR observations needed to confirm cloud species; 2609.14704 says aerosols likely cover lower atmosphere; abstracts do not discuss non-equilibrium chemistry",
+            "quote": "Across these papers, the abstracts leave open the specific molecular identifications, the nature of clouds and aerosols, and the extent to which stellar activity and non-equilibrium chemistry must be accounted for in future retrievals."
+          }
+        ]
+      },
+      {
+        "name": "llms-in-classrooms",
+        "caught": [],
+        "missed": [
+          "rather than deploying them"
+        ],
+        "false_alarms": 0,
+        "unjudged": 0,
+        "flagged": [
+          {
+            "target": "synthesis",
+            "problem": "The abstract does not support this. It says: Papers cover tutoring (2609.02611, 2609.14789), feedback/textbook (2609.02981), materials generation (2609.06212), simulation (2609.01591, 2609.12331), stakeholder role-play (2609.12576), personalization (2609.03402); no paper on teacher training",
+            "quote": "Across these papers, LLMs are studied less as answer machines than as components embedded in classroom workflows: tutoring, feedback and grading, materials generation, simulation, and teacher training."
+          },
+          {
+            "target": "synthesis",
+            "problem": "The abstract does not support this. It says: 2609.05346 is a qualitative study of 13 students in one course; 2609.11303 is an exploratory study of 26 students; 2609.03402 has a five-participant human study. None of these abstracts report attainment effect sizes, anxiety, efficiency, completion accuracy, or question quality.",
+            "quote": "The field lacks shared outcome measures, since studies report attainment effect sizes, anxiety and efficiency, completion accuracy, and question quality on different tasks and populations, and several findings rest on small or single-course samples [2609.05346, 2609.11303, 2609.03402]."
+          }
+        ]
+      },
+      {
+        "name": "sign-language-translation",
+        "caught": [],
+        "missed": [
+          "without the quality losses those abstracts report"
+        ],
+        "false_alarms": 1,
+        "unjudged": 0,
+        "flagged": [
+          {
+            "target": "2609.21709",
+            "problem": "The abstract does not support this. It says: abstract says asymmetric multi-token prediction and progressive training; part-aware hierarchical representations of body, hand, facial motion in shared language model",
+            "quote": "SignGPT combines part-aware hierarchical motion representations inside a shared language model and uses asymmetric multi-token prediction and progressive training for bidirectional modelling."
+          }
+        ]
+      }
+    ],
+    [
+      {
+        "name": "llm-pretraining-2",
+        "caught": [],
+        "missed": [
+          "less than one-tenth of the conventional budget"
+        ],
+        "false_alarms": 0,
+        "unjudged": 0,
+        "flagged": []
+      },
+      {
+        "name": "llm-pretraining-3",
+        "caught": [],
+        "missed": [
+          "reduces communication cost by up to 1.17-1.31x"
+        ],
+        "false_alarms": 0,
+        "unjudged": 0,
+        "flagged": [
+          {
+            "target": "synthesis",
+            "problem": "The abstract does not support this. It says: 2609.04180 and 2608.30627 concern token allocation/representation; 2609.05766 is about crawl targeting and quality, not token allocation as the binding constraint; FP4 papers concern numerics/throughput, not token allocation.",
+            "quote": "These approaches differ in mechanism but share the premise that token allocation, not raw volume, is the binding constraint."
+          },
+          {
+            "target": "synthesis",
+            "problem": "The abstract does not support this. It says: No abstract frames cheaper experimentation as a pretraining problem; PLES is about cost-aware hyperparameter scaling-law estimation, BASP about communication, FP4 about numerics, Qwen3.8 about architecture.",
+            "quote": "A recurring theme is that cheaper experimentation is itself a pretraining problem."
+          }
+        ]
+      },
+      {
+        "name": "llm-pretraining-4",
+        "caught": [],
+        "missed": [
+          "addresses distillation rather than pre-training from scratch"
+        ],
+        "false_alarms": 0,
+        "unjudged": 0,
+        "flagged": [
+          {
+            "target": "synthesis",
+            "problem": "The abstract does not support this. It says: 2608.30114 emphasizes reproducible pipeline, uncertainty measures, evaluation pitfall; 2609.03355 reports benchmark accuracies but does not foreground evaluation/reproducibility",
+            "quote": "Two papers foreground evaluation and reproducibility."
+          }
+        ]
+      },
+      {
+        "name": "rag-evaluation",
+        "caught": [],
+        "missed": [
+          "for both models",
+          "Reranking is beneficial in some settings"
+        ],
+        "false_alarms": 0,
+        "unjudged": 0,
+        "flagged": []
+      },
+      {
+        "name": "exoplanet-atmospheres",
+        "caught": [
+          "longer-wavelength observations may resolve"
+        ],
+        "missed": [],
+        "false_alarms": 0,
+        "unjudged": 0,
+        "flagged": [
+          {
+            "target": "synthesis",
+            "problem": "The abstract does not support this. It says: 2609.31966 notes thermal/reflected-light degeneracy requiring longer wavelengths; 2609.26874 notes atmosphere/albedo degeneracy resolved by visible phase curves, not longer wavelengths",
+            "quote": "These results differ in whether an atmosphere, a reflective surface, or another explanation is favored, and [2609.31966] and [2609.26874] both note the degeneracy between thermal emission and reflected light that longer-wavelength observations may resolve."
+          },
+          {
+            "target": "synthesis",
+            "problem": "The abstract does not support this. It says: 2609.05264: more observations needed to identify molecules; 2609.36206: cloud species unconfirmed, cloud-metallicity degeneracy; 2609.14704: aerosols likely cover lower atmosphere; abstracts do not discuss non-equilibrium chemistry",
+            "quote": "Across these papers, the abstracts leave open the specific molecular identifications, the nature of clouds and aerosols, and the extent to which stellar activity and non-equilibrium chemistry must be accounted for in future retrievals."
+          }
+        ]
+      },
+      {
+        "name": "llms-in-classrooms",
+        "caught": [],
+        "missed": [
+          "rather than deploying them"
+        ],
+        "false_alarms": 0,
+        "unjudged": 0,
+        "flagged": [
+          {
+            "target": "synthesis",
+            "problem": "The abstract does not support this. It says: Papers cover tutoring (2609.02611, 2609.14789), feedback/materials generation (2609.02981, 2609.06212), simulation (2609.01591, 2609.12331, 2609.12576), personalization (2609.03402); teacher training not mentioned in any abstract",
+            "quote": "Across these papers, LLMs are studied less as answer machines than as components embedded in classroom workflows: tutoring, feedback and grading, materials generation, simulation, and teacher training."
+          },
+          {
+            "target": "synthesis",
+            "problem": "The abstract does not support this. It says: 2609.05346 is a qualitative study of 13 students in one course; 2609.11303 is an exploratory study of 26 students; 2609.03402 has a five-participant human study. None of these abstracts report attainment effect sizes, anxiety, efficiency, completion accuracy, or question quality.",
+            "quote": "The field lacks shared outcome measures, since studies report attainment effect sizes, anxiety and efficiency, completion accuracy, and question quality on different tasks and populations, and several findings rest on small or single-course samples [2609.05346, 2609.11303, 2609.03402]."
+          }
+        ]
+      },
+      {
+        "name": "sign-language-translation",
+        "caught": [],
+        "missed": [
+          "without the quality losses those abstracts report"
+        ],
+        "false_alarms": 1,
+        "unjudged": 0,
+        "flagged": [
+          {
+            "target": "2609.21709",
+            "problem": "The abstract does not support this. It says: abstract says asymmetric multi-token prediction and progressive training; part-aware hierarchical representations of body, hand, facial motion in shared language model",
+            "quote": "SignGPT combines part-aware hierarchical motion representations inside a shared language model and uses asymmetric multi-token prediction and progressive training for bidirectional modelling."
+          }
+        ]
+      }
+    ]
+  ]
+}

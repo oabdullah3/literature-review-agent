@@ -1,0 +1,95 @@
+{
+  "queries": [
+    {
+      "all_of": [
+        [
+          "large language model",
+          "LLM",
+          "language model"
+        ],
+        [
+          "classroom",
+          "K-12",
+          "school",
+          "student"
+        ]
+      ],
+      "categories": []
+    },
+    {
+      "all_of": [
+        [
+          "ChatGPT",
+          "GPT-4",
+          "generative AI",
+          "chatbot"
+        ],
+        [
+          "teaching",
+          "teacher",
+          "instruction",
+          "pedagogy"
+        ]
+      ],
+      "categories": []
+    },
+    {
+      "all_of": [
+        [
+          "large language model",
+          "LLM",
+          "ChatGPT"
+        ],
+        [
+          "classroom",
+          "K-12",
+          "school"
+        ],
+        [
+          "assessment",
+          "tutoring",
+          "instruction",
+          "student learning"
+        ]
+      ],
+      "categories": []
+    },
+    {
+      "all_of": [
+        [
+          "AI",
+          "artificial intelligence"
+        ],
+        [
+          "classroom",
+          "K-12",
+          "school",
+          "teacher"
+        ]
+      ],
+      "categories": []
+    }
+  ],
+  "include": [
+    "The paper's main contribution is about using large language models (e.g., ChatGPT, GPT-4, or similar) in classroom education, such as for teaching, learning, assessment, or teacher support.",
+    "The paper evaluates the impact of LLM-based tools on student learning outcomes or classroom practices.",
+    "The paper designs or studies an LLM-powered educational intervention (e.g., tutoring, feedback, lesson planning) specifically for classroom settings."
+  ],
+  "borderline": [
+    "The paper focuses on general AI or educational technology in classrooms but does not specifically address large language models.",
+    "The paper develops or evaluates LLMs for education but in non-classroom contexts (e.g., higher education, corporate training, informal learning).",
+    "The paper discusses ethical or policy issues of LLMs in education without a direct classroom application or study."
+  ],
+  "exclude": [
+    "The paper is about large language models in general (e.g., model architecture, training, benchmarks) without a focus on classroom education.",
+    "The paper is about classroom education but uses non-LLM technologies (e.g., traditional intelligent tutoring systems, learning management systems) as the main contribution.",
+    "The paper mentions LLMs only in passing or as background, with the main contribution unrelated to classroom education."
+  ],
+  "themes": [
+    "LLM tutoring and feedback",
+    "Teacher support and lesson planning",
+    "Student learning outcomes",
+    "Assessment and cheating",
+    "Ethics and policy"
+  ]
+}

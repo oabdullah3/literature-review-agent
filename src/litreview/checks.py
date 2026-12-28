@@ -8,6 +8,7 @@ from .models import SYNTHESIS, Draft, Issue, Paper
 
 ARXIV_ID = re.compile(r"\b\d{4}\.\d{4,5}(?:v\d+)?\b")
 NUMBER = re.compile(r"\d+(?:,\d{3})*(?:\.\d+)?")
+ABBREVIATION = re.compile(r"\b(?:et al|e\.g|i\.e|vs|cf|approx|Fig|Eq|Dr|St|No|[A-Z])\.$")
 WORDS = {
     word: float(value)
     for value, word in enumerate(
@@ -20,6 +21,22 @@ def normalise(text: str) -> str:
     """Lower case with plain quotes and single spaces, for comparing a quote with its source."""
     text = text.translate(str.maketrans({"’": "'", "‘": "'", "“": '"', "”": '"', "–": "-", "—": "-"}))
     return " ".join(text.lower().split())
+
+
+def sentences(text: str) -> list[str]:
+    """Split into sentences. A full stop inside a number or after a common abbreviation doesn't count."""
+    parts = re.split(r"(?<=[.!?])\s+(?=[\"'“‘(\[]*[A-Z0-9])|(?<=[.!?][\"'”’)\]])\s+(?=[A-Z])", text.strip())
+    whole: list[str] = []
+    for part in parts:
+        if whole and ABBREVIATION.search(whole[-1]):
+            whole[-1] += f" {part}"
+        elif part.strip():
+            whole.append(part.strip())
+    return whole
+
+
+def cited_ids(text: str) -> set[str]:
+    return {re.sub(r"v\d+$", "", i) for i in ARXIV_ID.findall(text)}
 
 
 def numbers(text: str) -> dict[float, str]:
@@ -56,7 +73,7 @@ def check_draft(draft: Draft, papers: list[Paper], targets: list[str]) -> list[I
                     "remove it or copy the correct one",
                     found,
                 )
-        cited = {re.sub(r"v\d+$", "", i) for i in ARXIV_ID.findall(text)}
+        cited = cited_ids(text)
         if target == SYNTHESIS:
             for unknown in sorted(cited - set(by_id)):
                 add(target, f"{unknown} is not one of the reviewed papers", "remove the citation", unknown)

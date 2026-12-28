@@ -63,7 +63,9 @@ If you set `LITREVIEW_API_TOKEN` for the service, put the same value in the app'
 | Reading path | LLM | `steps.plan_reading` |
 | Assemble | Code | `render.render` |
 
-Both versions use the prompts in `src/litreview/prompts`. The tests check that the Code nodes and the Python functions give the same results.
+Both versions share the prompts in `src/litreview/prompts`, except for the review prompt. The tests compare the steps they share.
+
+The Python version has since gained three things the Dify workflow doesn't have: it corrects searches that match too many papers, it checks claims one sentence at a time, and it lists relevant papers over the limit with a reason for each. The Dify workflow keeps the earlier reviewer, with its own prompt in `dify/prompts/review.md`. It reports minor points without correcting them.
 
 **Differences that remain.** The native app asks about skipped papers once more, where Python does it up to twice. It does not send a badly formed reply back for correction, it cuts abstracts at 1,500 characters to stay under Dify's variable size limit, and it screens at most 100 papers and summarises 12, where Python defaults to 200 and 12 and lets you change both. For a fair comparison, run Python with `--max-candidates 100`.
 

@@ -1,0 +1,93 @@
+{
+  "queries": [
+    {
+      "all_of": [
+        [
+          "exoplanet",
+          "exoplanets",
+          "extrasolar planet",
+          "extrasolar planets"
+        ]
+      ],
+      "categories": [
+        "astro-ph.EP"
+      ]
+    },
+    {
+      "all_of": [
+        [
+          "exoplanet",
+          "exoplanets",
+          "extrasolar planet",
+          "extrasolar planets"
+        ],
+        [
+          "atmosphere",
+          "atmospheric",
+          "atmospheres"
+        ]
+      ],
+      "categories": []
+    },
+    {
+      "all_of": [
+        [
+          "transmission spectrum",
+          "transmission spectra",
+          "emission spectrum",
+          "emission spectra",
+          "phase curve",
+          "phase curves"
+        ]
+      ],
+      "categories": [
+        "astro-ph.EP"
+      ]
+    },
+    {
+      "all_of": [
+        [
+          "atmospheric",
+          "atmosphere"
+        ],
+        [
+          "retrieval",
+          "characterization",
+          "characterisation",
+          "composition",
+          "chemistry",
+          "clouds",
+          "haze"
+        ]
+      ],
+      "categories": [
+        "astro-ph.EP"
+      ]
+    }
+  ],
+  "include": [
+    "The paper's main contribution is the detection, measurement, or analysis of an exoplanet atmosphere (e.g., transmission/emission spectra, phase curves, atmospheric retrievals, or direct imaging spectra).",
+    "The paper's main contribution is modeling or interpreting exoplanet atmospheric properties such as composition, temperature structure, clouds, hazes, or dynamics.",
+    "The paper's main contribution is a new method, instrument, or dataset specifically aimed at characterizing exoplanet atmospheres."
+  ],
+  "borderline": [
+    "The paper studies atmospheric escape or mass loss from exoplanets, which is closely related but may focus on evolutionary or dynamical aspects rather than atmospheric characterization.",
+    "The paper presents laboratory or theoretical molecular/atomic data (e.g., opacities, line lists) needed for exoplanet atmospheric modeling, but its main contribution is the data itself.",
+    "The paper discusses star-planet interactions or space weather effects on exoplanets, which can influence atmospheres but may not be centrally about atmospheric properties.",
+    "The paper is about brown dwarf atmospheres, which share methods with exoplanet atmospheres but are not exoplanets."
+  ],
+  "exclude": [
+    "The paper is about exoplanet detection, orbital dynamics, or formation without any substantive analysis of atmospheric properties.",
+    "The paper is about solar system planetary atmospheres or Earth's atmosphere, not exoplanets.",
+    "The paper is about stellar atmospheres or host-star characterization, even if used to correct exoplanet observations.",
+    "The paper is about instrument design or mission concepts without presenting or analyzing exoplanet atmospheric data."
+  ],
+  "themes": [
+    "Transmission and emission spectroscopy",
+    "Atmospheric retrievals and composition",
+    "Clouds, hazes, and aerosols",
+    "Atmospheric dynamics and climate",
+    "Direct imaging of exoplanet atmospheres",
+    "Atmospheric escape and evolution"
+  ]
+}

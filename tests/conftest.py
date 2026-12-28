@@ -7,6 +7,7 @@ import os
 import re
 from collections.abc import Callable
 from datetime import date
+from pathlib import Path
 from unittest import mock
 
 import httpx
@@ -18,12 +19,28 @@ from litreview.llm import LLM
 from litreview.models import Paper, Plan, Request
 from litreview.steps import load_prompt
 
+DIFY_REVIEW = Path(__file__).parents[1] / "dify/prompts/review.md"
 STEP_BY_PROMPT = {load_prompt(name)[0]: name for name in ("plan", "screen", "write", "review", "path")}
+STEP_BY_PROMPT[DIFY_REVIEW.read_text(encoding="utf-8").split("---user---", 1)[0].strip()] = "dify-review"
 
 
 def block(prompt: str, heading: str):
     """Read the JSON that follows a heading in a filled prompt."""
     return json.JSONDecoder().raw_decode(prompt.split(f"{heading}\n", 1)[1])[0]
+
+
+def verdicts(prompt: str, wrong: str | None = None) -> dict:
+    """Approve every sentence that is asked about, except those containing `wrong`."""
+    text = {s["n"]: s["text"] for p in block(prompt, "Passages:") for s in p["sentences"]}
+    asked = [int(n) for n in re.search(r"Sentences to judge: (.*)", prompt).group(1).split(", ")]
+    return {
+        "verdicts": [
+            {"n": n, "source": "less than that", "verdict": "unsupported", "fix": "soften"}
+            if wrong and wrong in text[n]
+            else {"n": n, "source": "the same", "verdict": "supported"}
+            for n in asked
+        ]
+    }
 
 
 def good_plan() -> dict:
@@ -59,6 +76,8 @@ def good_reply(step: str, prompt: str) -> dict:
             "synthesis": " ".join(f"[{i}]" for i in ids) if "synthesis" in targets else "",
         }
     if step == "review":
+        return verdicts(prompt)
+    if step == "dify-review":
         return {"issues": []}
     return {
         "prerequisites": [{"concept": "Language models", "why": "all papers use them"}],

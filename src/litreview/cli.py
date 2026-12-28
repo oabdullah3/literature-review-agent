@@ -17,13 +17,21 @@ from . import __version__
 from .arxiv import Arxiv, ArxivError
 from .config import LIMIT_VARIABLES, PROVIDERS, ConfigError, Limits, load_env_file, load_limits, load_settings
 from .dify_client import DifyError, run_workflow
-from .evaluate import compare, evaluate_screening, load_dataset, table
+from .evaluate import (
+    ReviewerDataset,
+    compare,
+    evaluate_reviewer,
+    evaluate_screening,
+    load_dataset,
+    table,
+)
 from .llm import LLM, LLMError, LLMOutputError
 from .models import Plan, Request, RunRecord
 from .pipeline import run
 from .render import render
 
 DEFAULT_DATASET = Path("evaluation/llm-pretraining/dataset.json")
+REVIEWER_DATASET = Path("evaluation/reviewer/dataset.json")
 
 
 def note(message: str) -> None:
@@ -79,6 +87,13 @@ def build_parser() -> argparse.ArgumentParser:
     screening.add_argument("--runs", type=positive, default=3)
     limit(screening, "--batch-size", "papers per screening call", "batch_size")
     screening.add_argument("--out", type=Path, help="also save the full result as JSON")
+
+    reviewer = commands.add_parser(
+        "evaluate-reviewer", parents=[model], help="score the claim check on drafts with known mistakes"
+    )
+    reviewer.add_argument("--dataset", type=Path, default=REVIEWER_DATASET)
+    reviewer.add_argument("--runs", type=positive, default=3)
+    reviewer.add_argument("--out", type=Path, help="also save the full result as JSON")
 
     dify = commands.add_parser("dify", parents=[topic], help="run the native Dify workflow and record it")
     dify.add_argument("--model", required=True, help="name of the model set in Dify, for the record")
@@ -144,10 +159,21 @@ def _evaluate(args: argparse.Namespace) -> None:
     llm = LLM(load_settings(args.provider, args.model, args.base_url))
     batch_size = load_limits(batch_size=args.batch_size).batch_size
     result = evaluate_screening(llm, dataset, args.runs, batch_size)
-    if args.out:
-        args.out.parent.mkdir(parents=True, exist_ok=True)
-        args.out.write_text(json.dumps(result, indent=2), encoding="utf-8")
-    print(table([{k: v for k, v in result.items() if k != "decisions"}]))
+    _show(result, "decisions", args.out)
+
+
+def _evaluate_reviewer(args: argparse.Namespace) -> None:
+    dataset = ReviewerDataset.model_validate_json(args.dataset.read_text(encoding="utf-8"))
+    llm = LLM(load_settings(args.provider, args.model, args.base_url))
+    _show(evaluate_reviewer(llm, dataset, args.runs), "details", args.out)
+
+
+def _show(result: dict, hidden: str, out: Path | None) -> None:
+    """Save the whole result if asked, and print it without its longest part."""
+    if out:
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text(json.dumps(result, indent=2, ensure_ascii=False), encoding="utf-8")
+    print(table([{k: v for k, v in result.items() if k != hidden}]))
 
 
 def _compare(args: argparse.Namespace) -> None:
@@ -179,9 +205,14 @@ def main(argv: list[str] | None = None) -> int:
         if hasattr(stream, "reconfigure"):
             stream.reconfigure(encoding="utf-8")
     args = build_parser().parse_args(argv)
-    command = {"review": _review, "serve": _serve, "evaluate": _evaluate, "dify": _dify, "compare": _compare}[
-        args.command
-    ]
+    command = {
+        "review": _review,
+        "serve": _serve,
+        "evaluate": _evaluate,
+        "evaluate-reviewer": _evaluate_reviewer,
+        "dify": _dify,
+        "compare": _compare,
+    }[args.command]
     try:
         load_env_file()
         command(args)
