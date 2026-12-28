@@ -1,0 +1,86 @@
+{
+  "queries": [
+    {
+      "all_of": [
+        [
+          "retrieval-augmented generation",
+          "retrieval augmented generation",
+          "RAG"
+        ]
+      ],
+      "categories": []
+    },
+    {
+      "all_of": [
+        [
+          "evaluation",
+          "evaluating",
+          "benchmark",
+          "assessment"
+        ],
+        [
+          "retrieval-augmented generation",
+          "retrieval augmented generation",
+          "RAG"
+        ]
+      ],
+      "categories": []
+    },
+    {
+      "all_of": [
+        [
+          "retrieval-augmented generation",
+          "retrieval augmented generation",
+          "RAG"
+        ],
+        [
+          "faithfulness",
+          "groundedness",
+          "attribution",
+          "hallucination"
+        ]
+      ],
+      "categories": []
+    },
+    {
+      "all_of": [
+        [
+          "retrieval-augmented generation",
+          "retrieval augmented generation",
+          "RAG"
+        ],
+        [
+          "benchmark",
+          "test collection",
+          "evaluation framework"
+        ]
+      ],
+      "categories": []
+    }
+  ],
+  "include": [
+    "The paper's main contribution is a new benchmark, dataset, or evaluation framework specifically for retrieval-augmented generation (RAG) systems.",
+    "The paper proposes and validates new automatic metrics for assessing RAG outputs (e.g., faithfulness, answer relevance, context utilization).",
+    "The paper presents a systematic empirical study whose primary goal is to compare and analyze the performance of different RAG methods or components.",
+    "The paper introduces a methodology for evaluating RAG systems, such as human evaluation protocols or LLM-as-judge approaches tailored to RAG."
+  ],
+  "borderline": [
+    "The paper primarily proposes a new RAG method or architecture but includes a substantial evaluation section that could inform RAG assessment practices.",
+    "The paper evaluates retrieval-augmented generation in a specific downstream application (e.g., medical QA, legal assistance) without focusing on general evaluation methodology.",
+    "The paper develops evaluation metrics for general text generation or question answering that are also applied to RAG systems, but RAG evaluation is not the main focus.",
+    "The paper surveys evaluation methods for retrieval-augmented generation but does not introduce new evaluation techniques or empirical comparisons."
+  ],
+  "exclude": [
+    "The paper mentions retrieval-augmented generation only as a baseline or related work and does not evaluate or analyze RAG systems in depth.",
+    "The paper focuses on evaluating retrieval models or components in isolation, without considering the full RAG pipeline.",
+    "The paper is about evaluating large language models in general, with no specific emphasis on retrieval-augmented generation.",
+    "The paper uses the acronym RAG for a different concept (e.g., retrieval-augmented graphs, region adjacency graph) and is unrelated to retrieval-augmented generation."
+  ],
+  "themes": [
+    "Benchmarks and datasets",
+    "Automatic evaluation metrics",
+    "Human evaluation and LLM-as-judge",
+    "Component-wise and end-to-end evaluation",
+    "Robustness and faithfulness evaluation"
+  ]
+}

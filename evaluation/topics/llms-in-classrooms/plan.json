@@ -1,0 +1,82 @@
+{
+  "queries": [
+    {
+      "all_of": [
+        [
+          "large language model",
+          "LLM",
+          "large language models",
+          "LLMs",
+          "language model",
+          "language models"
+        ]
+      ],
+      "categories": []
+    },
+    {
+      "all_of": [
+        [
+          "classroom",
+          "classrooms",
+          "K-12",
+          "school",
+          "schools",
+          "primary education",
+          "secondary education"
+        ]
+      ],
+      "categories": []
+    },
+    {
+      "all_of": [
+        [
+          "education",
+          "educational",
+          "teaching",
+          "learning",
+          "instruction",
+          "pedagogy"
+        ]
+      ],
+      "categories": []
+    },
+    {
+      "all_of": [
+        [
+          "student",
+          "students",
+          "teacher",
+          "teachers",
+          "instructor",
+          "instructors",
+          "learner",
+          "learners"
+        ]
+      ],
+      "categories": []
+    }
+  ],
+  "include": [
+    "The paper's main contribution is an empirical study, system, or framework for using large language models to support teaching or learning in classroom settings (K-12 or higher education).",
+    "The paper evaluates the impact of LLM-based tools or chatbots on student learning outcomes, engagement, or classroom practices.",
+    "The paper proposes methods for integrating LLMs into classroom instruction, such as lesson planning, tutoring, or assessment, and evaluates them in an educational context."
+  ],
+  "borderline": [
+    "The paper develops or evaluates LLMs for educational applications but focuses on informal learning, self-study, or corporate training rather than classroom education.",
+    "The paper studies LLM-based automated grading or feedback but does not examine classroom implementation or student-teacher interaction.",
+    "The paper discusses ethical, policy, or equity issues of LLMs in education without a primary empirical or system contribution to classroom practice."
+  ],
+  "exclude": [
+    "The paper is about general-purpose LLM capabilities (e.g., reasoning, factuality) without any specific focus on education or classroom use.",
+    "The paper uses LLMs as a tool for research in another domain (e.g., data annotation, literature review) and does not address education.",
+    "The paper is about educational technology that does not involve large language models (e.g., traditional intelligent tutoring systems without LLMs)."
+  ],
+  "themes": [
+    "LLM tutoring and feedback",
+    "Classroom integration and pedagogy",
+    "Student outcomes and engagement",
+    "Teacher support and lesson planning",
+    "Assessment and grading with LLMs",
+    "Ethics and equity in LLM education"
+  ]
+}

@@ -1,0 +1,93 @@
+{
+  "queries": [
+    {
+      "all_of": [
+        [
+          "medieval",
+          "middle ages",
+          "medieval period"
+        ],
+        [
+          "trade route",
+          "trade network",
+          "trade path",
+          "commercial route"
+        ]
+      ],
+      "categories": []
+    },
+    {
+      "all_of": [
+        [
+          "silk road",
+          "silk routes",
+          "silk road network"
+        ]
+      ],
+      "categories": []
+    },
+    {
+      "all_of": [
+        [
+          "medieval",
+          "middle ages"
+        ],
+        [
+          "merchant",
+          "merchants",
+          "trade",
+          "commerce"
+        ],
+        [
+          "network",
+          "networks",
+          "route",
+          "routes",
+          "exchange"
+        ]
+      ],
+      "categories": []
+    },
+    {
+      "all_of": [
+        [
+          "caravan",
+          "caravans",
+          "caravan trade"
+        ],
+        [
+          "medieval",
+          "middle ages",
+          "historical"
+        ]
+      ],
+      "categories": []
+    }
+  ],
+  "include": [
+    "The paper's main contribution is the reconstruction, mapping, or analysis of medieval trade routes or trade networks.",
+    "The paper's main contribution is a study of the Silk Road or other long-distance trade systems in the medieval period.",
+    "The paper's main contribution is an analysis of the economic, social, or cultural impact of medieval trade routes.",
+    "The paper's main contribution is a methodological or computational approach to studying medieval trade routes (e.g., GIS, network analysis)."
+  ],
+  "borderline": [
+    "The paper studies trade in the medieval period but focuses on local or regional markets rather than routes or networks.",
+    "The paper studies a specific commodity (e.g., silk, spices, silver) in medieval trade, with routes as secondary context.",
+    "The paper studies medieval merchants or trading communities, but not the routes or networks themselves.",
+    "The paper studies trade routes from a period adjacent to the medieval era (e.g., late antiquity or early modern), with implications for medieval trade."
+  ],
+  "exclude": [
+    "The paper is about modern or contemporary trade routes, even if it uses historical analogies.",
+    "The paper mentions medieval trade routes only in passing or as background, without making it a main contribution.",
+    "The paper is about trade in non-medieval periods (e.g., ancient, early modern, modern) without a medieval focus.",
+    "The paper is about non-trade topics (e.g., military campaigns, religious pilgrimage) that merely mention trade routes."
+  ],
+  "themes": [
+    "Silk Road networks",
+    "Mediterranean and European trade",
+    "Indian Ocean and Asian maritime trade",
+    "Caravan and overland routes",
+    "Trade route mapping and GIS",
+    "Economic and cultural exchange"
+  ]
+}

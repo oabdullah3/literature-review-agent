@@ -19,7 +19,7 @@ uv run python -m litreview review "LLM pretraining" --from 2026-08-31 --to 2026-
 
 After the summaries come a comparison of the papers, a reading order with a reason for each step, and a list of what was left out. [Read the whole review](docs/example-review.md), exactly as the tool wrote it.
 
-**Contents:** [Try it](#try-it) · [Settings](#settings) · [Other ways to use it](#other-ways-to-use-it) · [How it works](#how-it-works) · [Results](#results) · [Limits](#limits)
+**Contents:** [Try it](#try-it) · [Settings](#settings) · [Other ways to use it](#other-ways-to-use-it) · [How it works](#how-it-works) · [Results](#results) · [What works and what doesn't](#what-works-and-what-doesnt)
 
 ## Try it
 
@@ -188,7 +188,21 @@ What these numbers do and don't show:
 
 On 12 papers labelled by hand, with screening rules written in advance, screening matched every label in three runs out of three. In the full reviews, where the model writes its own rules, it included four of the five papers labelled "include" every time and called the fifth borderline every time. The set is small, so this shows that the step works, not how well it does on every topic.
 
-[evaluation/README.md](evaluation/README.md) has the data and definitions. To measure it yourself:
+### On other topics
+
+One run each on five topics chosen to test different things, all from September 2026:
+
+| Topic | Found | Screened | Included | Summarised | What happened |
+|---|---|---|---|---|---|
+| [Evaluating retrieval-augmented generation](evaluation/topics/rag-evaluation/review.md) | 153 | 153 | 15 | 12 | Two misleading passages were spotted by the reviewer but only noted as minor |
+| [Exoplanet atmospheres](evaluation/topics/exoplanet-atmospheres/review.md) | 156 | 156 | 47 | 12 | Works outside computer science, but 35 relevant papers were only listed |
+| [Language models in classrooms](evaluation/topics/llms-in-classrooms/review.md) | 561 or more | 200 | 16 | 12 | The search was far too broad and missed relevant papers |
+| [Sign language translation](evaluation/topics/sign-language-translation/review.md) | 23 | 23 | 7 | 7 | The best fit: a small topic, with every included paper summarised |
+| [Medieval trade routes](evaluation/topics/medieval-trade-routes/review.md) | 0 | 0 | 0 | 0 | The search found nothing, and the tool said so instead of inventing a review |
+
+The four written reviews took one to two minutes each. Their 43 summaries were compared with the abstracts: one was misleading, and one left out its paper's main conclusion. The section comparing the papers had a mistake in all four.
+
+[evaluation/README.md](evaluation/README.md) has the data, the definitions and each mistake. To measure it yourself:
 
 ```
 uv run python -m litreview evaluate --runs 3
@@ -203,13 +217,34 @@ uv run python -m pytest
 
 They use a scripted model, and run both Dify apps in [graphon](https://github.com/langgenius/graphon), the engine Dify itself uses. Those need Python 3.12 or 3.13 and are skipped on 3.11.
 
-## Limits
+## What works and what doesn't
 
-- It reads titles and abstracts, never full papers.
-- arXiv's search matches words, so it misses papers that describe the topic differently.
-- The code checks catch invented numbers and wrong citations. Overstated claims are caught only if the reviewing model spots them, and it misses some. The section comparing the papers needs the most care.
+This project is finished for now. This is where it stands, based on the runs above.
 
-Use it to decide what to read, not as a substitute for reading.
+**What works**
+
+- **Nothing is lost silently.** Every paper sent to screening got a decision, and the review lists what it left out.
+- **Summaries of single papers are mostly reliable.** No significant problem was found in 41 of the 43 checked.
+- **It isn't tied to AI topics.** Exoplanets worked with no changes.
+- **It says when it finds nothing.**
+
+**What doesn't**
+
+- **The section comparing the papers can't be trusted yet.** All seven reviews checked had a mistake there. Often a real result is described as something it isn't, which checking numbers can't catch.
+- **The reviewing model is too lenient.** It misses some mistakes and calls others minor, and minor points don't trigger a correction.
+- **Everything depends on the search plan.** For classrooms, the model searched for "language model" and "education" separately instead of together. At least six papers that look relevant were never screened.
+- **Busy topics are cut short.** By default, at most 200 papers are screened and 12 summarised.
+- **It only sees arXiv, and only titles and abstracts.** Subjects that rarely publish there, such as history, law and most of medicine, are out of reach.
+
+Use it to decide what to read, not as a substitute for reading or as a systematic review.
+
+**What could come next**, most useful first:
+
+1. Check the search plan before using it, and ask for a narrower one when it matches far too many papers.
+2. Correct minor points too, and check the comparison section one sentence at a time against only the papers it cites.
+3. Group the papers by theme when many are relevant, so that more than 12 are covered.
+4. Test on more labelled topics, with several runs each.
+5. Add a second source, such as OpenAlex, for subjects outside arXiv.
 
 ## Background
 

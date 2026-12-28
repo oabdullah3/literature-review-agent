@@ -1,0 +1,91 @@
+{
+  "queries": [
+    {
+      "all_of": [
+        [
+          "sign language",
+          "sign-language",
+          "signed language"
+        ],
+        [
+          "translation",
+          "translating",
+          "translate"
+        ]
+      ],
+      "categories": [
+        "cs.CL",
+        "cs.CV"
+      ]
+    },
+    {
+      "all_of": [
+        [
+          "sign language",
+          "sign-language"
+        ],
+        [
+          "neural machine translation",
+          "machine translation",
+          "sequence-to-sequence",
+          "seq2seq"
+        ]
+      ],
+      "categories": []
+    },
+    {
+      "all_of": [
+        [
+          "sign language",
+          "sign-language"
+        ],
+        [
+          "gloss",
+          "glosses",
+          "glossing",
+          "gloss annotation"
+        ]
+      ],
+      "categories": []
+    },
+    {
+      "all_of": [
+        [
+          "sign language",
+          "sign-language"
+        ],
+        [
+          "dataset",
+          "corpus",
+          "benchmark",
+          "parallel data"
+        ]
+      ],
+      "categories": []
+    }
+  ],
+  "include": [
+    "The paper's main contribution is a method, model, or system for translating between a sign language and a spoken/written language (either direction).",
+    "The paper introduces or releases a parallel sign language–text/spoken-language dataset or benchmark intended for translation.",
+    "The paper evaluates or analyzes automatic sign language translation performance as its central focus."
+  ],
+  "borderline": [
+    "The paper focuses on sign language recognition or continuous sign language recognition, with translation only as a downstream application or secondary experiment.",
+    "The paper focuses on sign language production or animation from text, rather than translation from sign to text.",
+    "The paper uses sign language translation as one of several tasks in a multilingual or multimodal benchmark, without making translation the main contribution.",
+    "The paper addresses glossing or sign language linguistic annotation without building a translation system."
+  ],
+  "exclude": [
+    "The paper mentions sign language only as a motivating example or in related work, without a translation contribution.",
+    "The paper is about spoken language machine translation or spoken-to-spoken translation with no sign language component.",
+    "The paper is about sign language recognition, detection, or pose estimation with no translation component.",
+    "The paper is about sign language linguistics, pedagogy, or accessibility studies without a computational translation method."
+  ],
+  "themes": [
+    "Sign-to-text translation models",
+    "Text-to-sign production and animation",
+    "Gloss-based and gloss-free pipelines",
+    "Sign language translation datasets and benchmarks",
+    "Multimodal and multilingual sign translation"
+  ]
+}

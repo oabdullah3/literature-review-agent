@@ -27,6 +27,21 @@ To reproduce the figures:
 uv run python -m litreview compare "evaluation/original-runs/*.json" "evaluation/new-runs/review-[2-4].json"
 ```
 
+**`topics/`**: one review on each of five other topics, with the same model on the same day. Each folder has the review as the tool wrote it, the search plan and the decisions.
+
+The four written reviews were read once against the abstracts, by an AI assistant and not by an expert in each field, so there may be more mistakes than these:
+
+| Review | Mistake | Did the tool's reviewer notice? |
+|---|---|---|
+| `rag-evaluation` | The summary of 2609.14762 says a method improved results "for both models" after naming two models. The paper means two others | Yes, called minor and left in |
+| `rag-evaluation` | The comparison sets a speed and energy benefit of reranking (2609.05760) against a loss in search quality (2609.03654), as if both measured the same thing | Yes, called minor and left in |
+| `exoplanet-atmospheres` | The comparison says 2609.26874 needs longer-wavelength observations to separate heat from reflected light. That paper separates a thick atmosphere from a reflective planet, using visible light | No |
+| `exoplanet-atmospheres` | The summary of 2609.10719 leaves out the paper's main conclusion, that WASP-43b has a hot, deep atmosphere and a cloud-free dayside | No. The reviewer is told not to report omissions |
+| `llms-in-classrooms` | The comparison lists 2609.14789 among studies that evaluate tutors "rather than deploying them". It was a trial with students in English schools | No |
+| `sign-language-translation` | The comparison refers to quality losses reported by 2609.02796, whose abstract reports none | No |
+
+In `llms-in-classrooms`, two of the four searches matched 2,293 and 3,039 papers, and only the first 200 of each were read. A search that combined language models with education found 78 papers, of which this run screened 30. Most of the other 48 are off topic, but judging by their titles at least six are relevant: 2609.12949, 2611.18609, 2609.06315, 2609.05143, 2609.00584 and 2609.03857.
+
 Titles, abstracts and other metadata come from arXiv, which releases them under CC0.
 
 ## Measures

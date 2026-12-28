@@ -1,0 +1,10 @@
+{
+  "system": "python",
+  "model": "BSc/deepseek-flash",
+  "topic": "medieval trade routes",
+  "candidates": [],
+  "decisions": {},
+  "status": "empty",
+  "tokens": 948,
+  "seconds": 16.5
+}

@@ -1,0 +1,83 @@
+{
+  "queries": [
+    {
+      "all_of": [
+        [
+          "exoplanet",
+          "exoplanets",
+          "extrasolar planet",
+          "extrasolar planets",
+          "exoplanetary"
+        ]
+      ],
+      "categories": [
+        "astro-ph.EP"
+      ]
+    },
+    {
+      "all_of": [
+        [
+          "atmosphere",
+          "atmospheric",
+          "atmospheres"
+        ]
+      ],
+      "categories": [
+        "astro-ph.EP"
+      ]
+    },
+    {
+      "all_of": [
+        [
+          "transmission spectrum",
+          "transmission spectroscopy",
+          "emission spectrum",
+          "emission spectroscopy",
+          "phase curve",
+          "secondary eclipse"
+        ]
+      ],
+      "categories": [
+        "astro-ph.EP"
+      ]
+    },
+    {
+      "all_of": [
+        [
+          "atmospheric characterization",
+          "atmospheric retrieval",
+          "atmospheric composition",
+          "atmospheric chemistry",
+          "atmospheric dynamics"
+        ]
+      ],
+      "categories": [
+        "astro-ph.EP"
+      ]
+    }
+  ],
+  "include": [
+    "The paper's main contribution is the detection, measurement, or characterization of an exoplanet atmosphere (e.g., transmission/emission spectra, phase curves, atmospheric retrievals, molecular detections).",
+    "The paper's main contribution is modeling or interpreting exoplanet atmospheric properties, such as composition, temperature structure, clouds/hazes, or dynamics.",
+    "The paper's main contribution is a new method, instrument, or dataset specifically designed for studying exoplanet atmospheres."
+  ],
+  "borderline": [
+    "The paper studies exoplanet atmospheres as a secondary aspect of a broader study (e.g., planet formation or population synthesis) where atmospheric characterization is not the main focus.",
+    "The paper presents laboratory or theoretical data (e.g., opacities, reaction rates) relevant to exoplanet atmospheres but does not directly analyze or model a specific exoplanet atmosphere.",
+    "The paper focuses on stellar activity or host-star characterization that indirectly affects exoplanet atmospheric observations, without directly studying the atmosphere itself."
+  ],
+  "exclude": [
+    "The paper is about Solar System planetary atmospheres (e.g., Venus, Mars, Jupiter, Titan) and does not involve exoplanets.",
+    "The paper is about exoplanet detection, orbital dynamics, or bulk composition without any atmospheric analysis or interpretation.",
+    "The paper is about Earth's atmosphere, climate, or atmospheric chemistry unrelated to exoplanets.",
+    "The paper is about stellar atmospheres or brown dwarf atmospheres without a clear exoplanet context."
+  ],
+  "themes": [
+    "Transmission spectroscopy",
+    "Emission spectroscopy and phase curves",
+    "Atmospheric retrievals and composition",
+    "Clouds, hazes, and aerosols",
+    "Atmospheric dynamics and climate",
+    "Instrumentation and future facilities"
+  ]
+}
