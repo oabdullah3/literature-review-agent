@@ -1,0 +1,41 @@
+[project]
+name = "literature-review-agent"
+version = "0.1.0"
+description = "Turns a topic and a date range into a checked arXiv literature review and a beginner's reading path."
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi>=0.115",
+    "httpx>=0.27",
+    "pydantic>=2.8",
+    "uvicorn>=0.30",
+]
+
+[project.scripts]
+litreview = "litreview.cli:main"
+
+[dependency-groups]
+dev = [
+    # Dify's own workflow engine, used to test the generated Dify apps.
+    "graphon==0.10.0; python_version >= '3.12' and python_version < '3.14'",
+    "pytest>=8",
+    "pyyaml>=6",
+    "ruff>=0.6",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/litreview"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 110
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]

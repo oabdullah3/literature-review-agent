@@ -1,0 +1,219 @@
+{
+ "topic": "LLM pretraining",
+ "plan": {
+  "queries": [
+   {
+    "all_of": [
+     [
+      "pretraining",
+      "pre-training"
+     ],
+     [
+      "language model",
+      "language models",
+      "LLM"
+     ]
+    ],
+    "categories": []
+   },
+   {
+    "all_of": [
+     [
+      "pretraining corpus",
+      "pretraining data",
+      "pre-training data"
+     ]
+    ],
+    "categories": []
+   },
+   {
+    "all_of": [
+     [
+      "pretraining",
+      "pre-training"
+     ]
+    ],
+    "categories": [
+     "cs.CL"
+    ]
+   }
+  ],
+  "include": [
+   "The main contribution is about how text language models are pretrained: the data, tokenisation, objective, optimisation, architecture or cost of pretraining.",
+   "It studies what a language model learns during pretraining, or how that changes with the training data."
+  ],
+  "borderline": [
+   "It continues the pretraining of an existing language model to adapt it to a domain or language.",
+   "It studies how later training changes the abilities of a pretrained language model."
+  ],
+  "exclude": [
+   "It uses or fine-tunes a pretrained language model for an application.",
+   "It is about models for images, 3D, proteins or other non-text data.",
+   "It mentions pretraining only as background."
+  ],
+  "themes": [
+   "Pretraining data",
+   "Training objectives",
+   "Optimisation",
+   "Training efficiency",
+   "Learning dynamics"
+  ]
+ },
+ "labels": {
+  "2609.05766": "include",
+  "2608.30627": "include",
+  "2609.04180": "include",
+  "2609.03355": "include",
+  "2609.01151": "include",
+  "2608.30609": "borderline",
+  "2609.00746": "borderline",
+  "2609.05235": "exclude",
+  "2609.04942": "exclude",
+  "2609.05583": "exclude",
+  "2609.04793": "exclude",
+  "2609.03177": "exclude"
+ },
+ "papers": [
+  {
+   "id": "2609.05766",
+   "title": "Data Scout: Targeted Web Crawling for Domain-Specific Pretraining Corpora",
+   "published": "2026-09-04",
+   "authors": [
+    "Chirag Garg",
+    "Eelaaf Zahid",
+    "Farhan Ahmed"
+   ],
+   "abstract": "The dominant approach to building domain-specific pretraining corpora is to filter large web archives such as CommonCrawl. This works well for popular domains but breaks down for specialized ones, where relevant content is sparse and often beyond the reach of popularity-driven crawlers. We present Data Scout, which inverts this: instead of filtering an archive, it directs a targeted crawl. An LLM expands a root topic into a taxonomy and thousands of search queries; the returned URLs (seeds) are grouped by subdomain and screened with a user-supplied classifier (the probe), admitting each subdomain on the basis of a small sample. This works because relevance has a sharp boundary at the subdomain level: in mathematics, a page is 21x more likely to be relevant than one on a sibling subdomain. With the FineMath classifier as the probe, 21.9% of crawled pages are high-quality math content, 70x the 0.31% rate from filtering a comparable web sample, so the crawl wastes far less effort. But the payoff is not just efficiency: 63.2% of these pages are missing from CommonCrawl altogether, yet just as useful for training. Continued pretraining of Llama-3.2-3B on 1.9B Data Scout tokens matches FineMath corpus on GSM8k. Because the probe is the only domain-specific component, Data Scout can in principle apply to any domain with such a classifier.",
+   "link": "https://arxiv.org/abs/2609.05766v1"
+  },
+  {
+   "id": "2609.04180",
+   "title": "Knowledge Acquisition During Pre-training? Large Language Models Learn Better With Auxiliary Views",
+   "published": "2026-09-03",
+   "authors": [
+    "Joseph Lee",
+    "Yidi Huang",
+    "Dokyoon Kim"
+   ],
+   "abstract": "Gaps remain in our understanding of how large language models (LLMs) acquire knowledge during pre-training. We find that auxiliary views, conceptual reformulations, are key to this process. We design controlled experiments to isolate this. First, holding the token budget fixed, allocating tokens from paraphrases to auxiliary views improves learning even for factual recall, which we use near-verbatim sentences from the original document to test. Second, the effectiveness of auxiliary views is not contingent on the strength of the model that generates them. Third, we establish that paraphrasing is helpful but only at smaller batch sizes. Fourth, we identify types of knowledge that aid learning in the presence of prior knowledge gaps. Finally, we examine how these effects manifest mechanistically via layer-wise biases and compression. Together, our findings suggest that auxiliary representations of knowledge are a key factor in the success of pre-training, and explains why data diversity matters. Further, our results provide clear recipes for synthetic data augmentation along with implications on the self-improvement in LLMs.",
+   "link": "https://arxiv.org/abs/2609.04180v2"
+  },
+  {
+   "id": "2609.01151",
+   "title": "Subword Segmental BabyLMs: Learning to Tokenise for Sample-Efficient Pretraining",
+   "published": "2026-09-01",
+   "authors": [
+    "Francois Meyer"
+   ],
+   "abstract": "In the standard LM training pipeline, subword tokenisation is applied as a preprocessing step. Subword segmental language modelling is an alternative paradigm in which tokenisation is learned during training, allowing the model to discover subword units that optimise its training objective. In this paper, we present our submission to the 2026 BabyLM Challenge, for which we develop two new subword segmental LMs: SubSegGPT and SubSegDeBERTa. SubSegGPT is a decoder-only model that learns tokenisation during autoregressive pretraining. SubSegDeBERTa is an encoder-based model that jointly learns to generate and tokenise masked words. We train both for the Strict and Strict-small tracks. Our top submission to Strict is SubSegDeBERTa, which achieves notable gains in zero-shot evaluation. Our top submission to Strict-small is SubSegGPT, which outperforms tokenisation-based baselines. Our results show that learnable subword tokenisation can improve sample-efficiency for BabyLM pretraining. We analyse the subword learning dynamics of our models and find that tokenisation gradually converges on subword units that balance morphological alignment and fine-grained segmentation.",
+   "link": "https://arxiv.org/abs/2609.01151v1"
+  },
+  {
+   "id": "2608.30627",
+   "title": "REER-PT: Reverse-Engineered Reasoning for Perplexity-Guided Pre-training Data Augmentation",
+   "published": "2026-08-31",
+   "authors": [
+    "Haoran Que",
+    "Jiajun Shi",
+    "Ting Huang"
+   ],
+   "abstract": "As language-model compute continues to scale, high-quality training data is becoming an increasingly important bottleneck. Conventional next-token prediction supervises what follows a context but leaves the intermediate reasoning behind that continuation implicit. We introduce \\textbf{REER-PT}, a scalable framework that extends Reverse-Engineered Reasoning (REER) to raw pre-training data. REER-PT identifies continuations that are difficult to predict but can still be inferred from the preceding context, and inserts concise reasoning annotations that reconstruct the missing connection between context and continuation. Candidate annotations are generated and refined offline, with perplexity serving as the optimization signal. Constraints on length and target leakage filter out unhelpful or trivial annotations. This sparse transformation preserves the source text and remains compatible with standard next-token prediction, avoiding online reasoning rollouts during pre-training. We apply REER-PT to transform a source pre-training corpus into an augmented one. Across augmented-data, original-token, and selected-continuation comparisons, perplexity reductions range from 0.42 to 7.29, and only about 0.05\\% of annotation 13-grams appear verbatim in the source text. We then train two 680M-parameter models with the same architecture and training configuration on the source and augmented corpora, respectively. The augmented-data model gains up to 2.07 percentage points on several knowledge and reasoning benchmarks. Together, the perplexity analysis indicates improved continuation predictability, while the controlled pre-training experiments suggest that this augmentation can improve model performance without changing the standard pre-training objective.",
+   "link": "https://arxiv.org/abs/2608.30627v1"
+  },
+  {
+   "id": "2609.03355",
+   "title": "ALRA: Adaptive Local Relational Alignment for Logit-Based Pre-training Distillation of Autoregressive Language Models",
+   "published": "2026-09-03",
+   "authors": [
+    "Quang Hoang Trung",
+    "Quang Huu Hieu",
+    "Nguyen Van Hoang Phuc"
+   ],
+   "abstract": "Logit-based knowledge distillation for autoregressive language models usually aligns teacher and student next-token distributions over the entire vocabulary. However, this global objective overlooks relative preferences among likely token alternatives. Existing local approaches often select candidate tokens from either the teacher or the student alone. Teacher-only selection can miss tokens that the student considers likely, while student-only selection can rely on an inaccurate ranking early in training. We propose Adaptive Local Relational Alignment (ALRA), a position-specific framework combining student proposals with teacher guidance. At each valid prediction position, the student proposes likely tokens, while the teacher's most probable token is included as an anchor. ALRA adjusts the number of selected tokens according to how broadly the teacher distributes probability within this candidate set relative to the current batch. Adaptive Local Divergence retains the mass-matching term and separately matches the relative token distributions within the selected and remaining vocabulary regions. Unlike the exact full-vocabulary decomposition, it replaces the teacher-mass coefficients of the two conditional terms with unit coefficients, preventing either term from being downweighted solely because its region has low teacher probability. Student-Weighted Pairwise Relational Alignment emphasizes high-probability token pairs with small student probability gaps and gives less weight to unlikely or clearly separated pairs. Experiments on The Pile with randomly initialized 200M- and 500M-parameter students across nine zero-shot benchmarks yield average accuracies of 36.62% and 37.40%. ALRA exceeds the strongest competing distillation baseline by 0.94 and 0.83 percentage points and improves over pre-training without distillation by 2.31 and 2.91 points, respectively.",
+   "link": "https://arxiv.org/abs/2609.03355v1"
+  },
+  {
+   "id": "2608.30609",
+   "title": "Reading the News: Adapting Large Language Models to Swedish Journalism Through Continued Pre-Training",
+   "published": "2026-08-31",
+   "authors": [
+    "Lukas Borggren",
+    "Jenny Kunz",
+    "Marco Kuhlmann"
+   ],
+   "abstract": "Large language models are increasingly capable in general, but their utility can remain modest in niche or understudied areas. One approach to address this limitation is to specialise existing models through additional training on target-domain corpora. In this work, we investigate such continued pre-training for adapting large language models to Swedish journalism, using a high-quality dataset that we curate from millions of news articles. To evaluate the adaptation efficacy, we also construct a novel domain-specific benchmark that covers six editorial tasks. Through full and parameter-efficient fine-tuning across two model sizes, we find that continued pre-training yields benefits in the target domain, but only when paired with experience replay to mitigate forgetting. We observe consistent enhancements in the models' generation quality and factual knowledge, but not their proficiency in discriminative tasks. Exploring a training-free method to facilitate instruction following, we see further improvements, but exclusively for models trained with low-rank adaptation. Crucially, we demonstrate the importance of targeted evaluation in the adaptation process, as an existing Swedish benchmark largely fails to capture the models' in-domain performance gains.",
+   "link": "https://arxiv.org/abs/2608.30609v1"
+  },
+  {
+   "id": "2609.00746",
+   "title": "Text Capability Loss in Vision-Language Adaptation: An Attention-Sink Diagnosis",
+   "published": "2026-09-01",
+   "authors": [
+    "Minsik Choi",
+    "Geewook Kim",
+    "Young Geun Kim"
+   ],
+   "abstract": "Fine-tuning a pretrained LLM into a vision-language model (VLM) can erode the backbone's text capability, with the damage concentrated on tasks that require following exact output rules, such as instruction following, chain-of-thought reasoning graded on a strictly parsed final answer, and similar evaluations with strict graders. We trace this gap to attention-sink corruption: VL fine-tuning perturbs the early sink position that anchors a large fraction of attention probability, and how well the base LLM preserves its sink tracks how much of the affected capability survives adaptation. Building on this view, we introduce Sink Strength, a single scalar computed on the base LLM in a few seconds on a single GPU that predicts post-VL degradation without any VL training. It consistently tracks relative degradation across the six VLM-LLM pairs and multiple format-sensitive tasks. Complementing this diagnostic, we find that post-pretraining QK-RMSNorm injection fails to reproduce the protection of native QK-RMSNorm, while several off-the-shelf weight-merging settings fail to recover the lost capability after VL training. These negative results underscore the value of screening backbones with Sink Strength before VL training and narrow the intervention space toward head-selective training-time protection.",
+   "link": "https://arxiv.org/abs/2609.00746v1"
+  },
+  {
+   "id": "2609.05235",
+   "title": "PRICE: A Systematic Study of LLM Adaptation Choices for Bitcoin Price Forecasting",
+   "published": "2026-09-04",
+   "authors": [
+    "Maryam Fakhari",
+    "Mehran Safayani"
+   ],
+   "abstract": "Cryptocurrency markets exhibit extreme volatility and non-stationary dynamics that challenge conventional forecasting methods. Although Large Language Models (LLMs) have shown promise for time series forecasting, the combined effects of adaptation choices remain largely unexplored in financial settings. This study introduces PRICE, a structured approach for adapting LLMs to short-term Bitcoin price forecasting. Built on a 4-bit quantized LLaMA-3 8B model, PRICE investigates how fine-tuning, numerical representation, prompting, inference, and decoding jointly influence forecasting performance. PRICE integrates Parameter-efficient fine-tuning with Low-Rank Adaptation (LoRA), Recursive multi-step inference, Integer-rounded numerical representation, Context-Task-Format (CTF) prompting, and Exact zero-temperature decoding. Ablation studies show that each component contributes to forecasting accuracy and reliability. LoRA enables efficient training on limited hardware, recursive inference improves accuracy, integer-rounded values reduce errors, CTF prompting outperforms Chain-of-Thought, Implicit Chain-of-Thought (iCoT), and few-shot prompting, and zero-temperature decoding improves stability during recursive forecasting. Comparative evaluation against eight transformer-based and time-series foundation models shows that PRICE achieves the lowest forecasting errors on both validation and test sets while maintaining robust performance across evaluation periods. Despite being based on a model primarily pretrained on text rather than time-series data, PRICE achieves competitive or superior performance relative to specialized foundation models. These findings demonstrate that adaptation choices critically determine the accuracy and robustness of LLMs for numerical time-series forecasting.",
+   "link": "https://arxiv.org/abs/2609.05235v1"
+  },
+  {
+   "id": "2609.04942",
+   "title": "Learning 3D Editing without Paired Supervision via Generative Prior Distillation",
+   "published": "2026-09-04",
+   "authors": [
+    "Hao Wen",
+    "Weibin Yun",
+    "Hongxing Fan"
+   ],
+   "abstract": "Instruction-guided 3D editing is essential for interactive content creation, yet it faces a significant bottleneck: the severe scarcity of high-quality paired training data. Existing approaches attempt to bypass this by either relying on slow test-time optimization or training on pseudo-pairs constructed via complex pipelines, which often introduce structural drift and geometric artifacts. In this paper, we propose a novel framework that learns feed-forward 3D editing without paired 3D supervision via Generative Prior Distillation. Instead of relying on ground-truth 3D pairs, our core idea is to distill visual, semantic, and geometric knowledge from powerful foundation models directly into a 3D editing model. Specifically, through a differentiable rendering pipeline, we supervise the 3D representation using two complementary signals: a 2D visual prior from an image editing model at the main editing view, and a semantic prior from a Vision-Language Model at novel views to ensure strict instruction following and source identity preservation. Crucially, to address the geometric collapse and multi-view inconsistencies inherent in 2D projection supervision, we introduce a 3D-aware Distribution Matching regularization. Acting as a geometric prior, this term operates in the 3D latent space, constraining the edited output to remain within the manifold of realistic 3D assets defined by a pretrained image to 3D teacher model. Extensive experiments demonstrate that our method achieves superior instruction fidelity and cross-view consistency, significantly outperforming state-of-the-art baselines. Our project is available at: https://github.com/thiamine128/PriorEdit3D.",
+   "link": "https://arxiv.org/abs/2609.04942v1"
+  },
+  {
+   "id": "2609.05583",
+   "title": "An overview of 3D Vision-Language Models",
+   "published": "2026-09-04",
+   "authors": [
+    "Márcus Lobo",
+    "Vitor Matias",
+    "Afonso Paiva"
+   ],
+   "abstract": "Vision-Language Models (VLMs) are reshaping computer vision by aligning visual and textual embeddings, allowing models to recognize visual concepts and reason about them using natural language. Traditional 3D deep-learning models, however, are typically trained for specific tasks, such as classification, segmentation, or detection, and do not naturally support cross-modal retrieval from their embedding spaces using text or images as queries. To address this issue, Contrastive Language-Image Pretraining (CLIP)-based methods align 3D embeddings with pretrained image and text representations, giving rise to 3D Vision-Language Models (3D VLMs) that support zero-shot classification, cross-modal retrieval, and open-vocabulary recognition of 3D shapes. This tutorial provides an overview of 3D VLMs, ranging from basic definitions of 3D representations and their encoding into embeddings to cross-modal contrastive alignment, modern multimodal frameworks, and 3D Vision-Large Language Models (3D VLLMs). We present the main definitions of contrastive learning for multimodal embedding alignment and highlight recent advances in language-guided 3D Gaussian splatting, 3D shape generation, and embodied AI for robotics.",
+   "link": "https://arxiv.org/abs/2609.05583v1"
+  },
+  {
+   "id": "2609.04793",
+   "title": "ProtLingo: Efficient Protein Language Modeling via Conditional Memory and Expert Routing",
+   "published": "2026-09-04",
+   "authors": [
+    "Mingrui Li",
+    "Sixian Shen",
+    "Minzhang Li"
+   ],
+   "abstract": "Proteins perform diverse cellular functions, and even single amino-acid substitutions can alter stability, activity, or molecular interactions. Protein language models (PLMs) provide a scalable approach for modeling such sequence--function relationships from unlabeled sequences, but increasing the size of dense Transformer backbones often brings substantial computational cost without consistently improving mutation-sensitive prediction. We introduce ProtLingo, an efficient PLM framework that augments a pretrained single-sequence backbone with conditional local memory and sparse expert routing. ProtLingo maps contextual residue representations into route-specific discrete codes, composes centered local windows into latent $N$-gram addresses, and retrieves reusable residual signals associated with recurring local sequence contexts. In parallel, selected feed-forward blocks are upcycled into sparse Mixture-of-Experts layers with shared and routed experts, enabling residue-dependent computation while activating only a subset of parameters. Experiments on protein fitness prediction, FLIP benchmarks, and supervised contact prediction show that ProtLingo achieves competitive performance with a 150M-scale backbone, including strong parameter efficiency on mutation-effect prediction and preserved long-range structural representations.",
+   "link": "https://arxiv.org/abs/2609.04793v1"
+  },
+  {
+   "id": "2609.03177",
+   "title": "Frontier LLMs are effective batch optimizers: Assessing reasoning models in continuous and discrete settings",
+   "published": "2026-09-02",
+   "authors": [
+    "Frank Hu",
+    "Shriram Chennakesavalu",
+    "David Graff"
+   ],
+   "abstract": "Frontier large language models (LLMs) have become attractive priors for optimization due to their large-scale pretraining that enables them to navigate a variety of optimization settings. However, the effectiveness of modern reasoning LLMs in batch optimization settings remains underexplored. Here we investigate the performance of the current generation of frontier LLMs as batch optimizers in both continuous and discrete settings. We find that while LLMs are competitive zero-shot batch optimizers for numerical test functions, their performance is brittle compared to classical non-LLM optimization approaches. However, LLM priors are significantly better in semantically rich settings, indicating that their batch optimization behavior is highly effective when navigating and reasoning over the discrete spaces most similar in structure to their pretraining data.",
+   "link": "https://arxiv.org/abs/2609.03177v1"
+  }
+ ]
+}

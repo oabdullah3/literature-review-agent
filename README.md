@@ -1,0 +1,213 @@
+# Literature Review Agent
+
+Hundreds of AI papers appear on [arXiv](https://arxiv.org) every week. Give this tool a topic and a date range, and it finds the papers, picks the relevant ones, summarises them, checks its own summaries, and tells a beginner what to read first.
+
+```
+uv run python -m litreview review "LLM pretraining" --from 2026-08-31 --to 2026-09-04
+```
+
+**What you get**, from a real run of that command:
+
+> ### REER-PT: Reverse-Engineered Reasoning for Perplexity-Guided Pre-training Data Augmentation
+>
+> [2608.30627](https://arxiv.org/abs/2608.30627v1) · 2026-08-31 · Haoran Que, Jiajun Shi, Ting Huang et al.
+>
+> **Theme:** Data curation and mixtures
+> **Why it is included:** Proposes a pretraining data augmentation pipeline with controlled pretraining experiments.
+>
+> High-quality training data is becoming a bottleneck as language-model compute scales, and standard next-token prediction leaves the reasoning behind a continuation implicit. The authors extend Reverse-Engineered Reasoning (REER) to raw pre-training data: they find continuations that are hard to predict but inferable from context and insert short reasoning annotations [...]
+
+After the summaries come a comparison of the papers, a reading order with a reason for each step, and a list of what was left out.
+
+**Contents:** [Try it](#try-it) · [Settings](#settings) · [Other ways to use it](#other-ways-to-use-it) · [How it works](#how-it-works) · [Results](#results) · [Limits](#limits)
+
+## Try it
+
+This takes about five minutes. You need a terminal and a free account with OpenRouter, a service that gives access to many AI models.
+
+**1. Install uv**, which runs Python projects and downloads Python itself if you don't have it.
+
+```
+# Windows (PowerShell)
+powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
+
+# macOS or Linux
+curl -LsSf https://astral.sh/uv/install.sh | sh
+```
+
+Then open a new terminal so it finds `uv`.
+
+**2. Get this project.** Clone it, or choose **Code → Download ZIP** and unpack it. Open the terminal in its folder and run:
+
+```
+uv sync
+```
+
+**3. Get a free key** at [openrouter.ai/settings/keys](https://openrouter.ai/settings/keys). It works like a password for the AI model.
+
+**4. Create your `.env` file.** This is a plain text file where the program looks for your key. Make it by copying the example:
+
+```
+cp env.example .env
+```
+
+Open `.env` in any text editor and replace the placeholder with your key:
+
+```
+LITREVIEW_PROVIDER=openrouter
+OPENROUTER_API_KEY=your-openrouter-key
+```
+
+Those two lines are all you need. Everything else in the file already has a sensible default. Git ignores `.env`, so your key won't be uploaded with the code.
+
+**5. Run a small review.**
+
+```
+uv run python -m litreview review "LLM pretraining" --from 2026-08-31 --to 2026-09-04 --max-candidates 30
+```
+
+Progress appears as it works, and then the review. It is also saved as `review.md` in a new folder under `runs/`. This small run makes about 10 requests to the model. Without `--max-candidates 30` it screens up to 200 papers and makes about 30, which matters because free models have a daily limit.
+
+Now try your own topic and dates. A range of a few days to two weeks works well for a busy topic.
+
+### If something goes wrong
+
+| Message | What to do |
+|---|---|
+| `set OPENROUTER_API_KEY to use openrouter` | The key wasn't found. Check that the file is called exactly `.env` (Windows may hide a `.txt` ending) and that you are in the project folder. |
+| `HTTP 401` | The key is wrong. Copy it again, without spaces. |
+| `HTTP 429` | You reached the model's limit. Wait, or use another model. |
+| `HTTP 404` | The free model may have been retired. Pick another from [this list](https://openrouter.ai/models?max_price=0) and add `LITREVIEW_MODEL=its-name` to `.env`. |
+| `every arXiv search failed` | arXiv is busy. Try again in a few minutes. |
+| **Provisional** at the top of a review | Not an error. The checks still had open problems after three rounds, and the review lists them. |
+
+## Settings
+
+### Use a different model
+
+Any service with an OpenAI-compatible API works. Put one of these in `.env` instead of the two OpenRouter lines:
+
+| Service | Lines in `.env` |
+|---|---|
+| DeepSeek (paid) | `LITREVIEW_PROVIDER=deepseek`<br>`DEEPSEEK_API_KEY=...` |
+| [Ollama](https://ollama.com), on your own computer | `LITREVIEW_PROVIDER=ollama`<br>`LITREVIEW_MODEL=...` |
+| Anything else | `LITREVIEW_PROVIDER=custom`<br>`LITREVIEW_BASE_URL=https://.../v1`<br>`LITREVIEW_MODEL=...`<br>`LITREVIEW_API_KEY=...` |
+
+### Control how much it does
+
+| In `.env` | Default | For one run | Meaning |
+|---|---|---|---|
+| `LITREVIEW_MAX_CANDIDATES` | 200 | `--max-candidates` | Most papers to screen |
+| `LITREVIEW_MAX_PER_QUERY` | 200 | | Most results to read from each arXiv search |
+| `LITREVIEW_MAX_PAPERS` | 12 | `--max-papers` | Most papers to summarise |
+| `LITREVIEW_ROUNDS` | 3 | `--rounds` | Most rounds of writing and checking |
+| `LITREVIEW_BATCH_SIZE` | 10 | | Papers judged in one request |
+| `LITREVIEW_CONCURRENCY` | 4 for `deepseek`, otherwise 1 | | Screening requests sent at the same time |
+| `LITREVIEW_TIMEOUT` | 180 | | Seconds to wait for one reply |
+
+If a setting appears in several places, a command-line flag wins, then a variable set in the terminal, then `.env`. [env.example](env.example) lists every setting.
+
+Two more flags are useful. `--notes "only papers with experiments"` adds your own rule for what counts as relevant, and `--plan runs/<folder>/plan.json` repeats an earlier run with the same searches and rules.
+
+## Other ways to use it
+
+**In the browser.** Start the service, then open <http://127.0.0.1:8000/docs>:
+
+```
+uv run python -m litreview serve
+```
+
+Under `POST /reviews`, choose **Try it out** and send:
+
+```json
+{"topic": "LLM pretraining", "date_from": "2026-08-31", "date_to": "2026-09-04"}
+```
+
+Copy the `id` from the reply into `GET /reviews/{job_id}` to read the result. Set `LITREVIEW_API_TOKEN` in `.env` before letting other machines reach the service.
+
+**In Dify.** [Dify](https://dify.ai) is a tool for building AI workflows by connecting boxes on a canvas. This repo includes a chat window for the service (`dify/frontend.yml`) and the whole pipeline rebuilt as a Dify workflow (`dify/native.yml`). The [Dify guide](docs/dify.md) explains how to host it, how its parts work, and when to choose it over code.
+
+## How it works
+
+```mermaid
+flowchart LR
+    A[Topic and dates] --> B[Plan]
+    B --> C[Search arXiv]
+    C --> D[Screen in batches]
+    D -->|skipped papers| D
+    D --> E[Write]
+    E --> F[Check with code]
+    F --> G[Check claims]
+    G -->|only failed sections| E
+    G -->|passed| H[Reading path]
+```
+
+AI models are good at judging and writing, but they skip items, invent details and lose track. So the model only judges and writes, and ordinary code does everything that has one right answer:
+
+- **Titles, dates and links** are copied from arXiv. The model never writes them.
+- **Every number** in a summary must appear in that paper's abstract, or the summary goes back to be fixed.
+- **No paper is silently skipped.** Papers are screened ten at a time. Any the model leaves out are asked about again, and any still missing are named in the review.
+- **A second check** looks for claims the abstracts don't support. It has to quote the text it objects to.
+- **Approved text stays approved.** Only sections with problems are rewritten.
+
+[docs/architecture.md](docs/architecture.md) covers each step and the reasons behind it.
+
+<details>
+<summary>What is in each folder</summary>
+
+| Path | Contents |
+|---|---|
+| `src/litreview/` | The Python pipeline. Start with `pipeline.py` |
+| `src/litreview/prompts/` | The five prompts, shared with the Dify version |
+| `dify/` | The two Dify apps, and `build.py`, which generates them |
+| `evaluation/` | Labelled papers and recorded runs |
+| `tests/` | Tests that need no key |
+| `docs/` | Architecture and the Dify guide |
+
+</details>
+
+## Results
+
+This project began as a Dify workflow that screened 90 papers in a single request. Its logs showed the problems this version sets out to fix.
+
+| "LLM pretraining", 31 Aug to 4 Sep 2026 | Original workflow | This version |
+|---|---|---|
+| Runs | 4 | 1 |
+| Model | qwen-max | deepseek-flash |
+| Papers skipped in screening | 2 or 3 of 90, in 3 of the 4 runs | 0 of 100 |
+| Papers chosen in common between runs | 66% on average | not measured yet |
+| Time | 264 s on average | 61 s |
+| Tokens (text processed by the model) | 73,000 on average | 86,000 |
+
+The models differ, so the time difference is not only due to the design. That one run also ended as provisional, partly because the reviewer reported points it then called fine. The reviewer has been changed since, and the paper limit was raised from 100 to 200. Neither change has been measured yet.
+
+On a separate set of 12 papers labelled by hand, screening matched every label in three runs out of three. That set is small and used rules written in advance, so it shows that the step works, not how well it does on every topic.
+
+[evaluation/README.md](evaluation/README.md) has the data and definitions. To measure it yourself:
+
+```
+uv run python -m litreview evaluate --runs 3
+uv run python -m litreview compare "evaluation/original-runs/*.json" "runs/*/record.json"
+```
+
+To run the tests, which need no key and no internet:
+
+```
+uv run python -m pytest
+```
+
+They use a scripted model, and run both Dify apps in [graphon](https://github.com/langgenius/graphon), the engine Dify itself uses. Those need Python 3.12 or 3.13 and are skipped on 3.11.
+
+## Limits
+
+- It reads titles and abstracts, never full papers.
+- arXiv's search matches words, so it misses papers that describe the topic differently.
+- The code checks catch invented numbers and wrong citations. Overstated claims are caught only if the reviewing model spots them.
+
+Use it to decide what to read, not as a substitute for reading.
+
+## Background
+
+This grew out of a group coursework project in Dify, built with three teammates at City University of Hong Kong. The code, prompts and Dify workflows here were written new for this repo. The original runs and the labelled papers used for evaluation come from that project.
+
+[MIT licence](LICENSE). Thank you to arXiv for use of its open access interoperability.

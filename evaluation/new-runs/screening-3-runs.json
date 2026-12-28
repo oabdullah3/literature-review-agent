@@ -1,0 +1,55 @@
+{
+  "model": "BSc/deepseek-flash",
+  "papers": 12,
+  "runs": 3,
+  "screened": 1.0,
+  "agreement": 1.0,
+  "precision": 1.0,
+  "recall": 1.0,
+  "overlap": 1.0,
+  "tokens_per_run": 5053,
+  "decisions": [
+    {
+      "2609.05766": "include",
+      "2609.04180": "include",
+      "2609.01151": "include",
+      "2608.30627": "include",
+      "2609.03355": "include",
+      "2608.30609": "borderline",
+      "2609.00746": "borderline",
+      "2609.05235": "exclude",
+      "2609.04942": "exclude",
+      "2609.05583": "exclude",
+      "2609.04793": "exclude",
+      "2609.03177": "exclude"
+    },
+    {
+      "2609.05766": "include",
+      "2609.04180": "include",
+      "2609.01151": "include",
+      "2608.30627": "include",
+      "2609.03355": "include",
+      "2608.30609": "borderline",
+      "2609.00746": "borderline",
+      "2609.05235": "exclude",
+      "2609.04942": "exclude",
+      "2609.05583": "exclude",
+      "2609.04793": "exclude",
+      "2609.03177": "exclude"
+    },
+    {
+      "2609.05766": "include",
+      "2609.04180": "include",
+      "2609.01151": "include",
+      "2608.30627": "include",
+      "2609.03355": "include",
+      "2608.30609": "borderline",
+      "2609.00746": "borderline",
+      "2609.05235": "exclude",
+      "2609.04942": "exclude",
+      "2609.05583": "exclude",
+      "2609.04793": "exclude",
+      "2609.03177": "exclude"
+    }
+  ]
+}

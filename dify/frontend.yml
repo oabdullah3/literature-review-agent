@@ -1,0 +1,683 @@
+app:
+  name: Literature review (front end)
+  description: Sends the topic to the Python service and shows the review.
+  mode: advanced-chat
+  icon: books
+  icon_type: emoji
+  icon_background: '#E4FBCC'
+  use_icon_as_answer_icon: false
+kind: app
+version: 0.7.0
+dependencies: []
+workflow:
+  conversation_variables: []
+  environment_variables:
+  - id: api_url
+    name: API_URL
+    value: http://host.docker.internal:8000
+    value_type: string
+    description: Address of `python -m litreview serve`
+    selector:
+    - env
+    - API_URL
+  - id: api_token
+    name: API_TOKEN
+    value: none
+    value_type: secret
+    description: Same value as LITREVIEW_API_TOKEN, or leave as it is
+    selector:
+    - env
+    - API_TOKEN
+  features:
+    file_upload: {}
+    opening_statement: Fill in the dates, then send me a research topic.
+    retriever_resource:
+      enabled: false
+    sensitive_word_avoidance:
+      enabled: false
+    speech_to_text:
+      enabled: false
+    suggested_questions: []
+    suggested_questions_after_answer:
+      enabled: false
+    text_to_speech:
+      enabled: false
+      language: ''
+      voice: ''
+  graph:
+    nodes:
+    - id: start
+      type: custom
+      position:
+        x: 0
+        y: 0
+      positionAbsolute:
+        x: 0
+        y: 0
+      sourcePosition: right
+      targetPosition: left
+      width: 242
+      height: 96
+      selected: false
+      data:
+        title: Topic and dates
+        type: start
+        desc: ''
+        selected: false
+        variables:
+        - variable: date_from
+          label: From (YYYY-MM-DD)
+          type: text-input
+          required: true
+          max_length: 10
+          options: []
+        - variable: date_to
+          label: To (YYYY-MM-DD)
+          type: text-input
+          required: true
+          max_length: 10
+          options: []
+        - variable: notes
+          label: Extra rules for what counts as relevant
+          type: paragraph
+          required: false
+          max_length: 4000
+          options: []
+    - id: prepare
+      type: custom
+      position:
+        x: 320
+        y: 0
+      positionAbsolute:
+        x: 320
+        y: 0
+      sourcePosition: right
+      targetPosition: left
+      width: 242
+      height: 96
+      selected: false
+      data:
+        title: Prepare request
+        type: code
+        desc: ''
+        selected: false
+        code: |
+          import json
+          import re
+
+
+          def read_json(text):
+              """First complete JSON object in a model reply, or {} if there is none."""
+              text = re.sub(r"<think>.*?</think>", "", text or "", flags=re.S)
+              for match in re.finditer(r"\{", text):
+                  try:
+                      value, _ = json.JSONDecoder(strict=False).raw_decode(text, match.start())
+                  except ValueError:
+                      continue
+                  if isinstance(value, dict) and value:
+                      return value
+              return {}
+
+
+          def main(topic: str, date_from: str, date_to: str, notes: str = "") -> dict:
+              body = {"topic": topic, "date_from": date_from.strip(), "date_to": date_to.strip(), "notes": notes or ""}
+              return {"body": json.dumps(body, ensure_ascii=False)}
+        code_language: python3
+        variables:
+        - variable: topic
+          value_selector:
+          - sys
+          - query
+          value_type: string
+        - variable: date_from
+          value_selector:
+          - start
+          - date_from
+          value_type: string
+        - variable: date_to
+          value_selector:
+          - start
+          - date_to
+          value_type: string
+        - variable: notes
+          value_selector:
+          - start
+          - notes
+          value_type: string
+        outputs:
+          body:
+            type: string
+            children: null
+    - id: submit
+      type: custom
+      position:
+        x: 640
+        y: 0
+      positionAbsolute:
+        x: 640
+        y: 0
+      sourcePosition: right
+      targetPosition: left
+      width: 242
+      height: 96
+      selected: false
+      data:
+        title: Start review
+        type: http-request
+        desc: ''
+        selected: false
+        method: post
+        url: '{{#env.API_URL#}}/reviews'
+        variables: []
+        authorization:
+          type: no-auth
+          config: null
+        timeout:
+          max_connect_timeout: 0
+          max_read_timeout: 0
+          max_write_timeout: 0
+          read: 60
+        ssl_verify: true
+        headers: Authorization:Bearer {{#env.API_TOKEN#}}
+        params: ''
+        body:
+          type: json
+          data:
+          - id: body
+            type: text
+            value: '{{#prepare.body#}}'
+    - id: started
+      type: custom
+      position:
+        x: 960
+        y: 0
+      positionAbsolute:
+        x: 960
+        y: 0
+      sourcePosition: right
+      targetPosition: left
+      width: 242
+      height: 96
+      selected: false
+      data:
+        title: Read reply
+        type: code
+        desc: ''
+        selected: false
+        code: |
+          import json
+          import re
+
+
+          def read_json(text):
+              """First complete JSON object in a model reply, or {} if there is none."""
+              text = re.sub(r"<think>.*?</think>", "", text or "", flags=re.S)
+              for match in re.finditer(r"\{", text):
+                  try:
+                      value, _ = json.JSONDecoder(strict=False).raw_decode(text, match.start())
+                  except ValueError:
+                      continue
+                  if isinstance(value, dict) and value:
+                      return value
+              return {}
+
+
+          def main(body: str, status_code: float, job_id: str = "", message: str = "") -> dict:
+              """Read the service's answer. `state` stays "running" until there is something to show."""
+              if message and not job_id:  # the review never started, so keep the first error
+                  return {"job_id": "", "state": "failed", "message": message}
+              try:
+                  data = json.loads(body)
+              except ValueError:
+                  data = {}
+              if not isinstance(data, dict):
+                  data = {}
+              if status_code == 0:
+                  text = "The review service stopped answering. Is `python -m litreview serve` still running?"
+                  return {"job_id": "", "state": "failed", "message": text}
+              if status_code >= 400 or "id" not in data:
+                  detail = data.get("detail")
+                  if isinstance(detail, list):
+                      detail = "; ".join(str(d.get("msg", "")) for d in detail if isinstance(d, dict))
+                  text = f"The review service answered {int(status_code)}: {detail or 'no details given'}"
+                  return {"job_id": "", "state": "failed", "message": text}
+              if data["status"] == "done":
+                  return {"job_id": data["id"], "state": "done", "message": data["markdown"]}
+              if data["status"] == "failed":
+                  return {"job_id": data["id"], "state": "failed", "message": f"The review failed: {data['error']}"}
+              return {
+                  "job_id": data["id"],
+                  "state": "running",
+                  "message": "The review is still running. Ask again later.",
+              }
+        code_language: python3
+        variables:
+        - variable: body
+          value_selector:
+          - submit
+          - body
+          value_type: string
+        - variable: status_code
+          value_selector:
+          - submit
+          - status_code
+          value_type: string
+        outputs:
+          job_id:
+            type: string
+            children: null
+          state:
+            type: string
+            children: null
+          message:
+            type: string
+            children: null
+    - id: wait
+      type: custom
+      position:
+        x: 1280
+        y: 0
+      positionAbsolute:
+        x: 1280
+        y: 0
+      sourcePosition: right
+      targetPosition: left
+      width: 940
+      height: 260
+      selected: false
+      data:
+        title: Wait for the review
+        type: loop
+        desc: ''
+        selected: false
+        width: 940
+        height: 260
+        start_node_id: waitstart
+        loop_count: 40
+        logical_operator: and
+        error_handle_mode: terminated
+        break_conditions:
+        - id: wait-stop
+          variable_selector:
+          - wait
+          - state
+          varType: string
+          comparison_operator: is not
+          value: running
+        loop_variables:
+        - id: wait-job_id
+          label: job_id
+          var_type: string
+          value_type: variable
+          value:
+          - started
+          - job_id
+        - id: wait-state
+          label: state
+          var_type: string
+          value_type: variable
+          value:
+          - started
+          - state
+        - id: wait-message
+          label: message
+          var_type: string
+          value_type: variable
+          value:
+          - started
+          - message
+    - id: waitstart
+      type: custom-loop-start
+      position:
+        x: 24
+        y: 68
+      positionAbsolute:
+        x: 1304
+        y: 68
+      sourcePosition: right
+      targetPosition: left
+      width: 44
+      height: 48
+      selected: false
+      data:
+        title: ''
+        type: loop-start
+        desc: ''
+        selected: false
+        isInIteration: false
+        isInLoop: true
+        loop_id: wait
+      parentId: wait
+      zIndex: 1001
+      draggable: false
+      selectable: false
+    - id: poll
+      type: custom
+      position:
+        x: 100
+        y: 60
+      positionAbsolute:
+        x: 1380
+        y: 60
+      sourcePosition: right
+      targetPosition: left
+      width: 242
+      height: 96
+      selected: false
+      data:
+        title: Ask for the result
+        type: http-request
+        desc: ''
+        selected: false
+        method: get
+        url: '{{#env.API_URL#}}/reviews/{{#wait.job_id#}}'
+        variables: []
+        authorization:
+          type: no-auth
+          config: null
+        timeout:
+          max_connect_timeout: 0
+          max_read_timeout: 0
+          max_write_timeout: 0
+          read: 60
+        ssl_verify: true
+        headers: Authorization:Bearer {{#env.API_TOKEN#}}
+        params: wait:45
+        body:
+          type: none
+          data: []
+        retry_config:
+          retry_enabled: true
+          max_retries: 3
+          retry_interval: 4000
+        error_strategy: default-value
+        default_value:
+        - key: body
+          type: string
+          value: ''
+        - key: status_code
+          type: number
+          value: 0
+        - key: headers
+          type: object
+          value: '{}'
+        isInIteration: false
+        isInLoop: true
+        loop_id: wait
+      parentId: wait
+      zIndex: 1001
+    - id: read
+      type: custom
+      position:
+        x: 380
+        y: 60
+      positionAbsolute:
+        x: 1660
+        y: 60
+      sourcePosition: right
+      targetPosition: left
+      width: 242
+      height: 96
+      selected: false
+      data:
+        title: Read result
+        type: code
+        desc: ''
+        selected: false
+        code: |
+          import json
+          import re
+
+
+          def read_json(text):
+              """First complete JSON object in a model reply, or {} if there is none."""
+              text = re.sub(r"<think>.*?</think>", "", text or "", flags=re.S)
+              for match in re.finditer(r"\{", text):
+                  try:
+                      value, _ = json.JSONDecoder(strict=False).raw_decode(text, match.start())
+                  except ValueError:
+                      continue
+                  if isinstance(value, dict) and value:
+                      return value
+              return {}
+
+
+          def main(body: str, status_code: float, job_id: str = "", message: str = "") -> dict:
+              """Read the service's answer. `state` stays "running" until there is something to show."""
+              if message and not job_id:  # the review never started, so keep the first error
+                  return {"job_id": "", "state": "failed", "message": message}
+              try:
+                  data = json.loads(body)
+              except ValueError:
+                  data = {}
+              if not isinstance(data, dict):
+                  data = {}
+              if status_code == 0:
+                  text = "The review service stopped answering. Is `python -m litreview serve` still running?"
+                  return {"job_id": "", "state": "failed", "message": text}
+              if status_code >= 400 or "id" not in data:
+                  detail = data.get("detail")
+                  if isinstance(detail, list):
+                      detail = "; ".join(str(d.get("msg", "")) for d in detail if isinstance(d, dict))
+                  text = f"The review service answered {int(status_code)}: {detail or 'no details given'}"
+                  return {"job_id": "", "state": "failed", "message": text}
+              if data["status"] == "done":
+                  return {"job_id": data["id"], "state": "done", "message": data["markdown"]}
+              if data["status"] == "failed":
+                  return {"job_id": data["id"], "state": "failed", "message": f"The review failed: {data['error']}"}
+              return {
+                  "job_id": data["id"],
+                  "state": "running",
+                  "message": "The review is still running. Ask again later.",
+              }
+        code_language: python3
+        variables:
+        - variable: body
+          value_selector:
+          - poll
+          - body
+          value_type: string
+        - variable: status_code
+          value_selector:
+          - poll
+          - status_code
+          value_type: string
+        - variable: job_id
+          value_selector:
+          - wait
+          - job_id
+          value_type: string
+        - variable: message
+          value_selector:
+          - wait
+          - message
+          value_type: string
+        outputs:
+          job_id:
+            type: string
+            children: null
+          state:
+            type: string
+            children: null
+          message:
+            type: string
+            children: null
+        isInIteration: false
+        isInLoop: true
+        loop_id: wait
+      parentId: wait
+      zIndex: 1001
+    - id: keep
+      type: custom
+      position:
+        x: 660
+        y: 60
+      positionAbsolute:
+        x: 1940
+        y: 60
+      sourcePosition: right
+      targetPosition: left
+      width: 242
+      height: 96
+      selected: false
+      data:
+        title: Save state
+        type: assigner
+        desc: ''
+        selected: false
+        version: '2'
+        items:
+        - variable_selector:
+          - wait
+          - job_id
+          input_type: variable
+          operation: over-write
+          value:
+          - read
+          - job_id
+        - variable_selector:
+          - wait
+          - state
+          input_type: variable
+          operation: over-write
+          value:
+          - read
+          - state
+        - variable_selector:
+          - wait
+          - message
+          input_type: variable
+          operation: over-write
+          value:
+          - read
+          - message
+        isInIteration: false
+        isInLoop: true
+        loop_id: wait
+      parentId: wait
+      zIndex: 1001
+    - id: answer
+      type: custom
+      position:
+        x: 2300
+        y: 0
+      positionAbsolute:
+        x: 2300
+        y: 0
+      sourcePosition: right
+      targetPosition: left
+      width: 242
+      height: 96
+      selected: false
+      data:
+        title: Answer
+        type: answer
+        desc: ''
+        selected: false
+        answer: '{{#wait.message#}}'
+        variables: []
+    edges:
+    - id: waitstart-source-poll-target
+      source: waitstart
+      sourceHandle: source
+      target: poll
+      targetHandle: target
+      type: custom
+      zIndex: 1001
+      data:
+        sourceType: loop-start
+        targetType: http-request
+        isInIteration: false
+        isInLoop: true
+        loop_id: wait
+    - id: poll-source-read-target
+      source: poll
+      sourceHandle: source
+      target: read
+      targetHandle: target
+      type: custom
+      zIndex: 1001
+      data:
+        sourceType: http-request
+        targetType: code
+        isInIteration: false
+        isInLoop: true
+        loop_id: wait
+    - id: read-source-keep-target
+      source: read
+      sourceHandle: source
+      target: keep
+      targetHandle: target
+      type: custom
+      zIndex: 1001
+      data:
+        sourceType: code
+        targetType: assigner
+        isInIteration: false
+        isInLoop: true
+        loop_id: wait
+    - id: start-source-prepare-target
+      source: start
+      sourceHandle: source
+      target: prepare
+      targetHandle: target
+      type: custom
+      zIndex: 0
+      data:
+        sourceType: start
+        targetType: code
+        isInIteration: false
+        isInLoop: false
+    - id: prepare-source-submit-target
+      source: prepare
+      sourceHandle: source
+      target: submit
+      targetHandle: target
+      type: custom
+      zIndex: 0
+      data:
+        sourceType: code
+        targetType: http-request
+        isInIteration: false
+        isInLoop: false
+    - id: submit-source-started-target
+      source: submit
+      sourceHandle: source
+      target: started
+      targetHandle: target
+      type: custom
+      zIndex: 0
+      data:
+        sourceType: http-request
+        targetType: code
+        isInIteration: false
+        isInLoop: false
+    - id: started-source-wait-target
+      source: started
+      sourceHandle: source
+      target: wait
+      targetHandle: target
+      type: custom
+      zIndex: 0
+      data:
+        sourceType: code
+        targetType: loop
+        isInIteration: false
+        isInLoop: false
+    - id: wait-source-answer-target
+      source: wait
+      sourceHandle: source
+      target: answer
+      targetHandle: target
+      type: custom
+      zIndex: 0
+      data:
+        sourceType: loop
+        targetType: answer
+        isInIteration: false
+        isInLoop: false
+    viewport:
+      x: 40
+      y: 200
+      zoom: 0.6
+  rag_pipeline_variables: []
